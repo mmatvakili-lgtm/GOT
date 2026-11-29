@@ -169,7 +169,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         this.background = safeLoad(backgroundPath);
         this.tileTexture = safeLoad("icon/tile_default.png");
 
-        this.skin = UiTheme.loadSkin();
+        this.skin = UiTheme.loadGameSkin();
         Drawable roundGray = skin.getDrawable("round-gray");
         skin.add("default-round", roundGray, Drawable.class);
 
@@ -785,7 +785,6 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         }
 
         Window window = new Window(title, skin);
-        try { window.getTitleLabel().setColor(UiTheme.GOLD); } catch (Exception ignored) { }
         window.setModal(true);
         window.setMovable(true);
         window.padTop(40);
@@ -1456,7 +1455,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
                     "Are you sure you want to destroy " + targetBuilding.getName() + "?",
                     skin
                 );
-                confirmLabel.setColor(Color.BLACK);
+                confirmLabel.setColor(Color.WHITE);
                 confirmationDialog.getContentTable().add(confirmLabel).pad(10).row();
 
                 confirmationDialog.button("Confirm", true);
