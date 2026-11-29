@@ -42,6 +42,30 @@ public final class UiTheme {
         return skin;
     }
 
+    /**
+     * The skin for the in-game screen: same as {@link #loadSkin()}, but its windows and dialogs are dark with a gold
+     * title. Labels in the game are white by default, so on the skin's pale window frame they were unreadable
+     * (Train Soldiers, Attack, Briefing, Mailbox ...); a dark frame makes all of them readable at once.
+     */
+    public static Skin loadGameSkin() {
+        Skin skin = loadSkin();
+        try {
+            for (String name : new String[] {"default", "dialog"}) {
+                if (!skin.has(name, com.badlogic.gdx.scenes.scene2d.ui.Window.WindowStyle.class)) continue;
+                com.badlogic.gdx.scenes.scene2d.ui.Window.WindowStyle w =
+                    skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.Window.WindowStyle.class);
+                if (w.background != null) {
+                    // newDrawable resolves atlas regions (and nine-patches) too, so the frame keeps its border and padding
+                    w.background = skin.newDrawable("window", new Color(0.16f, 0.17f, 0.22f, 1f));
+                }
+                w.titleFontColor = GOLD;
+            }
+        } catch (RuntimeException e) {
+            GameLog.error("Dark windows could not be applied, keeping the plain ones: " + e);
+        }
+        return skin;
+    }
+
     private static void decorate(Skin skin) {
         if (!skin.has("round-white", Drawable.class)) return;
         TextButton.TextButtonStyle base = skin.get("default", TextButton.TextButtonStyle.class);
@@ -81,6 +105,13 @@ public final class UiTheme {
         Label.LabelStyle s = new Label.LabelStyle(base);
         s.fontColor = color;
         skin.add(name, s, Label.LabelStyle.class);
+    }
+
+    /** Dark background for a whole panel, so light text is readable inside the skin's pale windows. Never throws. */
+    public static void darkBackground(Skin skin, com.badlogic.gdx.scenes.scene2d.ui.Table table) {
+        try {
+            table.setBackground(skin.newDrawable("white", PANEL));
+        } catch (RuntimeException ignored) { }
     }
 
     /** A readable tooltip for an actor, or null when the theme is not available or there is no text. */

@@ -169,7 +169,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         this.background = safeLoad(backgroundPath);
         this.tileTexture = safeLoad("icon/tile_default.png");
 
-        this.skin = UiTheme.loadSkin();
+        this.skin = UiTheme.loadGameSkin();
         Drawable roundGray = skin.getDrawable("round-gray");
         skin.add("default-round", roundGray, Drawable.class);
 
@@ -768,6 +768,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         Table content = new Table(skin);
         final Table listTable = new Table(skin);
 
+        listTable.top();
         populateBuildingList(listTable);
 
         ScrollPane scrollPane = new ScrollPane(listTable, skin);
@@ -784,7 +785,6 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         }
 
         Window window = new Window(title, skin);
-        try { window.getTitleLabel().setColor(UiTheme.GOLD); } catch (Exception ignored) { }
         window.setModal(true);
         window.setMovable(true);
         window.padTop(40);
@@ -1455,7 +1455,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
                     "Are you sure you want to destroy " + targetBuilding.getName() + "?",
                     skin
                 );
-                confirmLabel.setColor(Color.BLACK);
+                confirmLabel.setColor(Color.WHITE);
                 confirmationDialog.getContentTable().add(confirmLabel).pad(10).row();
 
                 confirmationDialog.button("Confirm", true);
@@ -4178,7 +4178,7 @@ private void renderTilesAndUpdate() {
             }
             infoTable.add(statusLabel).left();
 
-            itemTable.add(infoTable).left().expandX().fillX();
+            itemTable.add(infoTable).left().expandX().fillX().padLeft(8f);
             TextButton chooseButton = new TextButton("Select", skin,
                 option.isActionable && skin.has("primary", TextButton.TextButtonStyle.class) ? "primary" : "default");
 
@@ -4200,8 +4200,8 @@ private void renderTilesAndUpdate() {
                 }
             });
 
-            listTable.add(itemTable).left();
-            listTable.add(chooseButton).padLeft(20).row();
+            itemTable.add(chooseButton).width(120f).height(44f).pad(10f);
+            listTable.add(itemTable).growX().padBottom(6f).row();
         }
     }
     private Object tryCall(Object target, String methodName, Object... args) {
