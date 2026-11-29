@@ -31,6 +31,7 @@ public class DiplomacyPanel extends Table {
         TextButton b = (style != null && skin.has(style, TextButton.TextButtonStyle.class))
                 ? new TextButton(text, skin, style) : new TextButton(text, skin);
         b.getLabel().setColor(style != null && skin.has(style, TextButton.TextButtonStyle.class) ? Color.WHITE : Color.BLACK);
+        b.pad(0f, 14f, 0f, 14f);
         b.addListener(new ChangeListener() {
             @Override public void changed(ChangeEvent event, Actor actor) { action.run(); }
         });
@@ -45,7 +46,8 @@ public class DiplomacyPanel extends Table {
 
     private void render() {
         clearChildren();
-        pad(12f);
+        UiTheme.darkBackground(skin, this);
+        pad(14f);
         Label intro = new Label("Make peace or ally with other players. While an agreement is active neither side can attack the other. "
             + "A peace treaty ends by itself; an alliance lasts until someone cancels. Offers expire after "
             + Diplomacy.PROPOSAL_DAYS + " game days.", skin);
@@ -69,15 +71,15 @@ public class DiplomacyPanel extends Table {
             info.add(status).left();
             line.add(info).left().expandX();
             if (row.hasPact) {
-                line.add(button("Cancel", () -> done(mediator.diplomacyCancel(row.other)))).width(110f).height(32f);
+                line.add(button("Cancel", () -> done(mediator.diplomacyCancel(row.other)))).minWidth(110f).height(34f);
             } else if (row.incoming) {
-                line.add(button("Accept", () -> done(mediator.diplomacyRespond(row.other, true)))).width(100f).height(32f).padRight(6f);
-                line.add(button("Refuse", () -> done(mediator.diplomacyRespond(row.other, false)))).width(100f).height(32f);
+                line.add(button("Accept", () -> done(mediator.diplomacyRespond(row.other, true)))).minWidth(100f).height(34f).padRight(6f);
+                line.add(button("Refuse", () -> done(mediator.diplomacyRespond(row.other, false)))).minWidth(100f).height(34f);
             } else if (row.outgoing) {
-                line.add(button("Withdraw", () -> done(mediator.diplomacyCancel(row.other)))).width(110f).height(32f);
+                line.add(button("Withdraw", () -> done(mediator.diplomacyCancel(row.other)))).minWidth(110f).height(34f);
             } else {
-                line.add(button("Offer peace", () -> done(mediator.diplomacyPropose(row.other, Diplomacy.Type.PEACE)))).width(130f).height(32f).padRight(6f);
-                line.add(button("Offer alliance", () -> done(mediator.diplomacyPropose(row.other, Diplomacy.Type.ALLIANCE)))).width(140f).height(32f);
+                line.add(button("Offer peace", () -> done(mediator.diplomacyPropose(row.other, Diplomacy.Type.PEACE)))).minWidth(130f).height(34f).padRight(6f);
+                line.add(button("Offer alliance", () -> done(mediator.diplomacyPropose(row.other, Diplomacy.Type.ALLIANCE)))).minWidth(140f).height(34f);
             }
             list.add(line).growX().padBottom(6f).row();
         }

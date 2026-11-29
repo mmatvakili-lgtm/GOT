@@ -768,6 +768,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         Table content = new Table(skin);
         final Table listTable = new Table(skin);
 
+        listTable.top();
         populateBuildingList(listTable);
 
         ScrollPane scrollPane = new ScrollPane(listTable, skin);
@@ -4178,7 +4179,7 @@ private void renderTilesAndUpdate() {
             }
             infoTable.add(statusLabel).left();
 
-            itemTable.add(infoTable).left().expandX().fillX();
+            itemTable.add(infoTable).left().expandX().fillX().padLeft(8f);
             TextButton chooseButton = new TextButton("Select", skin,
                 option.isActionable && skin.has("primary", TextButton.TextButtonStyle.class) ? "primary" : "default");
 
@@ -4200,8 +4201,8 @@ private void renderTilesAndUpdate() {
                 }
             });
 
-            listTable.add(itemTable).left();
-            listTable.add(chooseButton).padLeft(20).row();
+            itemTable.add(chooseButton).width(120f).height(44f).pad(10f);
+            listTable.add(itemTable).growX().padBottom(6f).row();
         }
     }
     private Object tryCall(Object target, String methodName, Object... args) {

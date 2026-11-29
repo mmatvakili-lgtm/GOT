@@ -60,7 +60,8 @@ public class ResearchPanel extends Table {
         this.skin = skin;
         this.mediator = mediator;
         this.kingdom = mediator.getCurrentUser() == null ? null : mediator.getCurrentUser().getKingdom();
-        pad(10f);
+        UiTheme.darkBackground(skin, this);
+        pad(14f);
 
         resources = new Label("", skin);
         resources.setFontScale(0.8f);
@@ -102,9 +103,10 @@ public class ResearchPanel extends Table {
         Table t = new Table();
         for (Branch b : Branch.values()) {
             Label l = new Label(b.label + " - " + b.description, skin);
-            l.setFontScale(0.75f);
+            l.setFontScale(0.7f);
+            l.setWrap(true); // long descriptions wrap inside their branch instead of running into the next one
             l.setColor(branchColor(b));
-            t.add(l).width(BRANCH_W).left();
+            t.add(l).width(BRANCH_W - 12f).padRight(12f).left().top();
         }
         return t;
     }

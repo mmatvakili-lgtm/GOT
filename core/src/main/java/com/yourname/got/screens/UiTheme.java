@@ -83,6 +83,13 @@ public final class UiTheme {
         skin.add(name, s, Label.LabelStyle.class);
     }
 
+    /** Dark background for a whole panel, so light text is readable inside the skin's pale windows. Never throws. */
+    public static void darkBackground(Skin skin, com.badlogic.gdx.scenes.scene2d.ui.Table table) {
+        try {
+            table.setBackground(skin.newDrawable("white", PANEL));
+        } catch (RuntimeException ignored) { }
+    }
+
     /** A readable tooltip for an actor, or null when the theme is not available or there is no text. */
     public static TextTooltip tooltip(Skin skin, String text) {
         if (text == null || text.isEmpty() || !skin.has("themed", TextTooltip.TextTooltipStyle.class)) return null;

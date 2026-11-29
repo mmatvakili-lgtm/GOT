@@ -233,7 +233,7 @@ public final class BuildingManager implements Serializable {
 
             // فقط اگر اسم ساختمان شامل WallsOfGate "نبود" پیام بده
             if (!building.getName().contains("WallsOfGate")) {
-                sendNotification("SUCCESS: Construction of " + building.getName() + " completed!");
+                sendNotification(building, "SUCCESS: Construction of " + building.getName() + " completed!");
                 triggerVisualEffect(building, "Build Complete!", "GREEN");
             }
         }
@@ -244,7 +244,7 @@ public final class BuildingManager implements Serializable {
             visualStateChanged = true;
 
             if (!building.getName().contains("WallsOfGate")) {
-                sendNotification("SUCCESS: " + building.getName() + " upgraded to Lvl " + building.getLevel() + "!");
+                sendNotification(building, "SUCCESS: " + building.getName() + " upgraded to Lvl " + building.getLevel() + "!");
                 triggerVisualEffect(building, "Upgraded!", "GOLD");
             }
         }
@@ -255,17 +255,25 @@ public final class BuildingManager implements Serializable {
             visualStateChanged = true;
 
             if (!building.getName().contains("WallsOfGate")) {
-                sendNotification("SUCCESS: Repair of " + building.getName() + " completed!");
+                sendNotification(building, "SUCCESS: Repair of " + building.getName() + " completed!");
                 triggerVisualEffect(building, "Repaired!", "YELLOW");
             }
         }
 
         return visualStateChanged;
     }
-    private static void sendNotification(String msg) {
-        if (GameMediator.getInstance() != null) {
-            GameMediator.getInstance().sendMessage(msg);
+    /** Only the owner of the building sees the message (bots and other players used to fill this player's log). */
+    private static void sendNotification(Building building, String msg) {
+        GameMediator m = GameMediator.getInstance();
+        if (m == null) return;
+        try {
+            com.yourname.got.logic.login.GameUser current = m.getCurrentGameUser();
+            com.yourname.got.logic.login.GameUser owner = building.getKingdom().getOwner();
+            if (current == null || owner == null || current.getId() != owner.getId()) return;
+        } catch (RuntimeException e) {
+            return;
         }
+        m.sendMessage(msg);
     }
 
     // متد جدید برای ارسال درخواست افکت تصویری

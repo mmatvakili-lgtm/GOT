@@ -15,7 +15,8 @@ public class TutorialPanel extends Table {
     private static final Color NEXT = new Color(0.98f, 0.76f, 0.25f, 1f);
 
     public TutorialPanel(Skin skin, Kingdom kingdom) {
-        pad(12f);
+        UiTheme.darkBackground(skin, this);
+        pad(14f);
         java.util.List<Tutorial.Step> steps = Tutorial.steps();
         int done = Tutorial.doneCount(kingdom);
         Tutorial.Step next = Tutorial.next(kingdom);
