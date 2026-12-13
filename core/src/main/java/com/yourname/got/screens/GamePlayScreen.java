@@ -1276,8 +1276,8 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         content.setBackground(skin.newDrawable("white", new Color(0.6f, 0.6f, 0.6f, 1f)));
 
         String infoText = String.format(
-            "Building: %s\nLevel: %d -> %d\nUpgrade Time: %d turns\n\nCost to Upgrade:\n%s",
-            upgradeData.name, upgradeData.currentLevel, upgradeData.nextLevel, upgradeData.time, upgradeData.costString
+            "Building: %s\nLevel: %d -> %d\nUpgrade Time: %s\n\nCost to Upgrade:\n%s",
+            upgradeData.name, upgradeData.currentLevel, upgradeData.nextLevel, mediator.formatWorkDuration(upgradeData.time), upgradeData.costString
         );
         Label infoLabel = new Label(infoText, skin);
         infoLabel.setAlignment(Align.left);
@@ -1348,8 +1348,8 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         content.setBackground(skin.newDrawable("white", new Color(0.6f, 0.6f, 0.6f, 1f)));
 
         String infoText = String.format(
-            "Building: %s \nLevel %d\nRepair Time: %d turns\n\nCost to Repair:\n%s",
-            repairData.name, repairData.level, repairData.time, repairData.costString
+            "Building: %s \nLevel %d\nRepair Time: %s\n\nCost to Repair:\n%s",
+            repairData.name, repairData.level, mediator.formatWorkDuration(repairData.time), repairData.costString
         );
         Label infoLabel = new Label(infoText, skin);
         infoLabel.setAlignment(Align.left);
