@@ -544,13 +544,24 @@ public class GameFileUtility {
         }
 
         String normalized = normalizeBuildingName(name);
-        String fileName = "icon/" + normalized + "-" + level + ".png";
-
-        try {
-            return cachedTexture(fileName);
-        } catch (Exception e) {
-            return cachedTexture("icon/default-0.png");
+        // The exact level first, then lower levels (some buildings have no art for every level, e.g. mine-stone-2),
+        // and for each one the spellings "mine-stone", "Mine-stone", "MINE-STONE" (file names are case sensitive on Linux).
+        for (int lvl = Math.max(level, 0); lvl >= 0; lvl--) {
+            String[] spellings = {
+                normalized,
+                Character.toUpperCase(normalized.charAt(0)) + normalized.substring(1),
+                normalized.toUpperCase()
+            };
+            for (String sp : spellings) {
+                String file = "icon/" + sp + "-" + lvl + ".png";
+                if (textureCache.containsKey(file) || Gdx.files.internal(file).exists()) {
+                    try {
+                        return cachedTexture(file);
+                    } catch (RuntimeException ignored) { /* try the next spelling */ }
+                }
+            }
         }
+        return cachedTexture("icon/default-0.png");
     }
 
     private static Texture cachedTexture(String path) {

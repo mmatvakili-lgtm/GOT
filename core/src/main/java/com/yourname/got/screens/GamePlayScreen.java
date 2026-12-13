@@ -1193,6 +1193,11 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         panel.button("Cancel", false);
         panel.show(stage);
     }
+    /** Soldier icons exist per generic type (INFANTRY, ARCHER, ...), not per kingdom-specific display name. */
+    private Actor createSoldierIcon(SoldierType type) {
+        return new Image(GameFileUtility.getBuildingTexture(type.name(), 0));
+    }
+
     private Actor createPlaceholder(String name , int level) {
         Image placeholder = new Image(GameFileUtility.getBuildingTexture(name,level-1));
         return placeholder;
@@ -1808,7 +1813,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
             for (GameMediator.AttackReadySoldierInfo s : available) {
                 Table row = new Table(skin);
                 row.pad(5);
-                row.add(createPlaceholder(s.displayName, 1)).size(48).padRight(10);
+                row.add(createSoldierIcon(s.type)).size(48).padRight(10);
                 row.add(new Label(s.displayName + " (Av: " + s.availableCount + ")", skin)).left().expandX().fillX();
 
                 TextField qty = new TextField("0", skin);
@@ -2236,7 +2241,7 @@ private Table buildMapView(Tile[][] mapGrid, boolean isBlurry) {
             row.pad(8);
 
             row.add(new Label("#" + (i + 1), skin)).width(36).center();
-            row.add(createPlaceholder(name, 1)).size(36).padRight(8);
+            row.add(createSoldierIcon(t)).size(36).padRight(8);
             row.add(new Label(name + "  x" + count, skin)).left().expandX().fillX();
 
             TextButton up = new TextButton("↑", skin);
