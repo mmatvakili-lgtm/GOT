@@ -4089,6 +4089,8 @@ private void renderTilesAndUpdate() {
         stage.addActor(change);
     }
 
+    private String lastHousingText = null;
+
     private void refreshDynamicInfo() {
         lblUsername.setText("< " + safeUsername() + " >");
         lblKingdom.setText("Lord of " + safeKingdomName());
@@ -4110,9 +4112,13 @@ private void renderTilesAndUpdate() {
             }
             lblHero.setText("Hero: " + mediator.getCurrentGameUser().getKingdom().getHero().getStatusText());
             lblTotalSoldiers.setText(mediator.getTotalSoldierInfo());
-            lblHousing.setText(mediator.getArmyHousingInfo());
-            lblHousing.pack();
-            lblHousing.setPosition(24f, stage.getHeight() - 548f - lblHousing.getHeight() / 2f);
+            String housing = mediator.getArmyHousingInfo();
+            if (!java.util.Objects.equals(housing, lastHousingText)) { // re-layout only when the text really changed
+                lastHousingText = housing;
+                lblHousing.setText(housing);
+                lblHousing.pack();
+                lblHousing.setPosition(24f, stage.getHeight() - 548f - lblHousing.getHeight() / 2f);
+            }
         }
 
         if (lblWallStatus != null) {
