@@ -4514,6 +4514,8 @@ public void render(float delta) {
     public void dispose() {
         // پاکسازی استیج و اسکین
         if (stage != null) stage.dispose();
+        // a following in-game screen may already hold icons from the shared cache, so only clear it when leaving the game
+        if (!(game.getScreen() instanceof GamePlayScreen)) GameFileUtility.disposeTextureCache();
         if (skin != null) skin.dispose();
         if (background != null) background.dispose();
 

@@ -1,3 +1,39 @@
+    // Icons were loaded from disk (a new GPU texture) on every call and never released, so each opened panel leaked
+    // dozens of them. They are cached by file name now; the in-game screen calls disposeTextureCache() when it closes.
+    private static final java.util.Map<String, Texture> textureCache = new java.util.HashMap<>();
+
+    public static synchronized Texture getBuildingTexture(String name, int level) {
+        if (name == null || name.isEmpty()) {
+            return cachedTexture("icon/default-0.png");
+        }
+
+        String normalized = normalizeBuildingName(name);
+        String fileName = "icon/" + normalized + "-" + level + ".png";
+
+        try {
+            return cachedTexture(fileName);
+        } catch (Exception e) {
+            return cachedTexture("icon/default-0.png");
+        }
+    }
+
+    private static Texture cachedTexture(String path) {
+        Texture t = textureCache.get(path);
+        if (t == null) {
+            t = new Texture(Gdx.files.internal(path)); // throws when the file is missing; callers fall back
+            textureCache.put(path, t);
+        }
+        return t;
+    }
+
+    /** Releases every cached icon. Safe to call more than once; the next request simply reloads. */
+    public static synchronized void disposeTextureCache() {
+        for (Texture t : textureCache.values()) {
+            try { t.dispose(); } catch (RuntimeException ignored) { }
+        }
+        textureCache.clear();
+    }
+
 package com.yourname.got.logic.login;
 
 
