@@ -751,7 +751,7 @@ public class GameOfThrones implements Serializable {
                 missions.remove(mission);
                 completedNode = completedNode.next;
             }
-            GameFileUtility.saveFullGameState(this);
+            GameFileUtility.saveFullGameStateSoon(this);
         }
         GameLog.info("--- Finished checking missions ---");
     }
