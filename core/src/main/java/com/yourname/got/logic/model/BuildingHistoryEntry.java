@@ -17,7 +17,7 @@ public class BuildingHistoryEntry implements Serializable {
     }
 
     public String getFormattedEntry() {
-        return String.format("📅 [%s] %s ساختمان '%s' در (%d, %d)",
+        return String.format("[%s] %s building '%s' at (%d, %d)",
                 new java.text.SimpleDateFormat("yyyy/MM/dd HH:mm:ss").format(new java.util.Date(timestamp)),
                 action, buildingName, x, y);
     }

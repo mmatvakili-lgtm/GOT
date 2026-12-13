@@ -1514,7 +1514,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         content.pad(20).defaults().width(300).height(50).space(15);
 
         // دکمه برای نمایش ماموریت‌های در حال انجام
-        TextButton missionsBtn = new TextButton("وضعیت حملات (Ongoing Missions)", skin);
+        TextButton missionsBtn = new TextButton("Ongoing Missions", skin);
         missionsBtn.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -1524,7 +1524,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         });
 
         // دکمه برای نمایش تاریخچه نبردهای گذشته
-        TextButton battleHistoryBtn = new TextButton("تاریخچه نبردها (Battle History)", skin);
+        TextButton battleHistoryBtn = new TextButton("Battle History", skin);
         battleHistoryBtn.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {

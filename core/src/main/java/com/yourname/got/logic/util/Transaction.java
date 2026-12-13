@@ -36,11 +36,11 @@ public class Transaction implements Serializable {
 
     @Override
     public String toString() {
-        String exchangerName = (exchanger == null) ? "سیستم" : exchanger.getUsername();
+        String exchangerName = (exchanger == null) ? "System" : exchanger.getUsername();
         StringBuilder giveStr = new StringBuilder();
         StringBuilder takeStr = new StringBuilder();
 
-        String tag = (onlyForKingdom != null) ? (" | 🎯 فقط برای: " + onlyForKingdom.name()) : "";
+        String tag = (onlyForKingdom != null) ? (" | Only for: " + onlyForKingdom.name()) : "";
         if (resourcesToGive != null && !resourcesToGive.isEmpty())
             for (ResourceItem item : resourcesToGive)
                 giveStr.append(item.amount).append(" ").append(item.type.name()).append(", ");

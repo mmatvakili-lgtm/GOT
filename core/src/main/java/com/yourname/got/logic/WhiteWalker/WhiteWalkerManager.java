@@ -245,7 +245,7 @@ public class WhiteWalkerManager implements Serializable {
         int toAttack = Math.max(1, pool.length / 2);
         GameLog.info("-> اهداف نزدیک مشخص شدند. تعداد: " + toAttack);
         for (int i = 0; i < toAttack; i++) {
-            launchWhiteWalkerMission(pool[i], template, "خطر! از لحاظ فاصله هدف گرفته شده‌اید.", false, day);
+            launchWhiteWalkerMission(pool[i], template, "Danger! You have been targeted because of your distance.", false, day);
         }
     }
 
@@ -327,7 +327,7 @@ public class WhiteWalkerManager implements Serializable {
             target.setInFight(true);
 
             String enemies = WhiteWalkerWave.describe(WhiteWalkerWave.census(armyCopy));
-            game.getPostOffice().add(new Notice(0, null, target, "حملهٔ وایت‌واکرها", message + "\nThe dead march on you: " + enemies + "."));
+            game.getPostOffice().add(new Notice(0, null, target, "White Walker attack", message + "\nThe dead march on you: " + enemies + "."));
             game.getMissions().add(mission);
             try {
                 if (com.yourname.got.mediator.GameMediator.getInstance() != null) {

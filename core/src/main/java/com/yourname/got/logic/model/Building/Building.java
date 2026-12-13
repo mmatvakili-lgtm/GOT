@@ -65,16 +65,16 @@ public abstract class Building implements Serializable {
         String xStr = localPos != null ? String.valueOf(localPos.getX() + 1) : "❌";
         String yStr = localPos != null ? String.valueOf(localPos.getY() + 1) : "❌";
 
-        String statusStr = status != null ? status.name().toUpperCase() : "نامشخص";
-        String healthStr = strength + (isDestroyed ? " (تخریب)" : "");
+        String statusStr = status != null ? status.name().toUpperCase() : "UNKNOWN";
+        String healthStr = strength + (isDestroyed ? " (destroyed)" : "");
 
         String buildStr = "-";
         if (constructionStartTime != -1 && !isBuilt()) {
             long remaining = (getAdjustedBuildTime(gameSpeed) * 1000L) - (System.currentTimeMillis() - constructionStartTime);
-            buildStr = "ساخت: " + Math.max(remaining / 1000, 0) + "s";
+            buildStr = "Build: " + Math.max(remaining / 1000, 0) + "s";
         } else if (upgradeStartTime != -1) {
             long remaining = (getAdjustedUpgradeTime(gameSpeed) * 1000L) - (System.currentTimeMillis() - upgradeStartTime);
-            buildStr = "ارتقاء: " + Math.max(remaining / 1000, 0) + "s";
+            buildStr = "Upgrade: " + Math.max(remaining / 1000, 0) + "s";
         }
 
         String repairStr = "-";

@@ -63,7 +63,7 @@ public class GameConfig {
                 }
             }
         } catch (IOException e) {
-            throw new RuntimeException("❌ بارگذاری GlobalConfig با مشکل مواجه شد", e);
+            throw new RuntimeException("GlobalConfig failed to load", e);
         }
     }
     // در فایل GameConfig.java

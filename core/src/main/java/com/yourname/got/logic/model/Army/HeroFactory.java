@@ -8,37 +8,37 @@ public class HeroFactory {
         switch (type) {
             case WINTERFELL:
                 return new Hero("Direwolves", type,
-                        "گرگ‌های وحشی شمال، مقاوم در برابر سرما و حملات وایت‌واکرها",
+                        "Wild wolves of the North, resistant to the cold and to White Walker attacks",
                         5, 500, 600, true , 300 , 300);
 
             case EYRIE:
                 return new Hero("Brave Knight", type,
-                        "شوالیه‌ی کوهستانی با توان دفاعی بالا و مقاومت در برابر حملات مستقیم",
+                        "Mountain knight with strong defense and resistance to direct attacks",
                         5, 300, 700, false , 350 , 350);
 
             case IRON_ISLANDS:
                 return new Hero("Ironborn Reaver", type,
-                        "دزد دریایی بی‌رحم، متخصص در حملات غافلگیرانه دریایی",
+                        "Ruthless pirate, expert in surprise naval raids",
                         5, 600, 400, true , 300 , 300);
 
             case CASTERLY_ROCK:
                 return new Hero("Lion Commander", type,
-                        "فرمانده قدرتمند با ارتش حرفه‌ای و تجهیزات پیشرفته",
+                        "Powerful commander with a professional army and advanced equipment",
                         5, 650, 450, false , 400 , 400);
 
             case STORMS_END:
                 return new Hero("Theurgist", type,
-                        "جادوگر مدافع، مقاوم در برابر حملات نهایی و تقویت دیوار دفاعی",
+                        "Defending sorcerer, resistant to final assaults and strengthening the wall",
                         5, 400, 650, true , 250 , 250);
 
             case HIGHGARDEN:
                 return new Hero("Green Warden", type,
-                        "محافظ طبیعت، تقویت تولید غذا و منابع کشاورزی",
+                        "Guardian of nature, boosting food and farming production",
                         5, 350, 400, true , 350 , 350);
 
             case DRAGONSTONE:
                 return new Hero("Dragons", type,
-                        "اژدهایان تارگرین، قدرت تخریب بی‌نظیر در نبردهای هوایی و زمینی",
+                        "Targaryen dragons, unmatched destructive power in air and ground battles",
                         5, 800, 300, false , 350 , 350);
 
             default:

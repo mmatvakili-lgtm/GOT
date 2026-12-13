@@ -651,7 +651,7 @@ public class GameMediator {
         if (currentUser != null) {
             game.setScreen(new GameBuilderScreen(game, this, currentUser));
         } else {
-            sendMessage("ابتدا باید وارد شوید.");
+            sendMessage("Please log in first.");
         }
     }
 
@@ -659,7 +659,7 @@ public class GameMediator {
         if (currentUser != null) {
             game.setScreen(new GameJoinScreen(game, this, currentUser));
         } else {
-            sendMessage("ابتدا باید وارد شوید.");
+            sendMessage("Please log in first.");
         }
     }
 
@@ -675,7 +675,7 @@ public class GameMediator {
         if (currentUser != null && currentGame != null) {
             game.setScreen(new GamePlayScreen(game, this, currentUser, currentGame));
         } else {
-            sendGlobalMessage("برای شروع بازی باید وارد یک بازی آماده شوید.");
+            sendGlobalMessage("You must join a ready game to start playing.");
         }
     }
 
@@ -1015,7 +1015,7 @@ public void initiateGameSession(GameOfThrones game) {
 
     public Result repairBuildingAt(int x1Based, int y1Based) {
         if (isGameStateInvalid()) {
-            return new Result(false, "خطا: وضعیت بازی نامعتبر است.");
+            return new Result(false, "Error: invalid game state.");
         }
         try {
             GameUser userInGame = currentGame.getUser(currentUser.getId());
@@ -1027,7 +1027,7 @@ public void initiateGameSession(GameOfThrones game) {
             Building buildingToRepair = kingdom.getUserMap().getBuildingAt(x1Based, y1Based);
 
             if (buildingToRepair == null) {
-                return new Result(false, "هیچ ساختمانی در این مختصات یافت نشد.");
+                return new Result(false, "No building was found at these coordinates.");
             }
 
             // تعیین نوع منبع برای محاسبه هزینه
@@ -1048,7 +1048,7 @@ public void initiateGameSession(GameOfThrones game) {
 
         } catch (Exception ex) {
             ex.printStackTrace();
-            return new Result(false, "یک خطای داخلی هنگام تعمیر ساختمان رخ داد.");
+            return new Result(false, "An internal error occurred while repairing the building.");
         }
     }
 
