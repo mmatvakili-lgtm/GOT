@@ -1305,7 +1305,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
 
         String infoText = String.format(
             "Building: %s\nLevel: %d -> %d\nUpgrade Time: %s\n\nCost to Upgrade:\n%s",
-            upgradeData.name, upgradeData.currentLevel, upgradeData.nextLevel, mediator.formatWorkDuration(upgradeData.time), upgradeData.costString
+            upgradeData.name, upgradeData.currentLevel, upgradeData.nextLevel, mediator.formatWorkSeconds(upgradeData.time), upgradeData.costString
         );
         Label infoLabel = new Label(infoText, skin);
         infoLabel.setAlignment(Align.left);
@@ -1377,7 +1377,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
 
         String infoText = String.format(
             "Building: %s \nLevel %d\nRepair Time: %s\n\nCost to Repair:\n%s",
-            repairData.name, repairData.level, mediator.formatWorkDuration(repairData.time), repairData.costString
+            repairData.name, repairData.level, mediator.formatWorkSeconds(repairData.time), repairData.costString
         );
         Label infoLabel = new Label(infoText, skin);
         infoLabel.setAlignment(Align.left);
@@ -2660,8 +2660,8 @@ private void openBattleHistoryPanel() {
         content.add(new Label(String.valueOf(info.totalCoinCost), skin)).left().row();
 
         content.add(new Label("Total Time:", skin)).left().padTop(15).padRight(10);
-        content.setBackground(skin.newDrawable("white", new Color(0.6f, 0.6f, 0.6f, 1f)));
-        content.add(new Label(info.totalTime + " seconds", skin)).left().padTop(15).row();
+        UiTheme.darkBackground(skin, content);
+        content.add(new Label(com.yourname.got.logic.Config.GameConfig.formatDurationSeconds(info.totalTime)+"", skin)).left().padTop(15).row();
 
         TextButton confirmButton = new TextButton("Confirm Upgrade", skin);
         confirmButton.addListener(new ChangeListener() {
@@ -2707,8 +2707,8 @@ private void openBattleHistoryPanel() {
         content.add(new Label(String.valueOf(info.totalCoinCost), skin)).left().row();
 
         content.add(new Label("Total Time:", skin)).left().padTop(15).padRight(10);
-        content.setBackground(skin.newDrawable("white", new Color(0.6f, 0.6f, 0.6f, 1f)));
-        content.add(new Label(info.totalTime + " seconds", skin)).left().padTop(15).row();
+        UiTheme.darkBackground(skin, content);
+        content.add(new Label(com.yourname.got.logic.Config.GameConfig.formatDurationSeconds(info.totalTime)+"", skin)).left().padTop(15).row();
 
         TextButton confirmButton = new TextButton("Confirm Repair", skin);
         confirmButton.addListener(new ChangeListener() {

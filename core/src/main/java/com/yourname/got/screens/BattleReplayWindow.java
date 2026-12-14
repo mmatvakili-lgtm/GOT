@@ -284,6 +284,11 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
 
                     stepPending[0] = false;
                     logTable.add(endRow).growX().padTop(20).row();
+                    try {
+                        logTable.add(buildSummary(events, attackerName, defenderName)).growX().padTop(10).row();
+                    } catch (RuntimeException ex) {
+                        GameLog.error("Replay summary skipped: " + ex);
+                    }
                     logScroll.layout();
                     logScroll.setScrollPercentY(1.0f);
                     return false;
@@ -341,10 +346,12 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
     TextButton btnSpeed = new TextButton("Speed: 1x", skin);
     btnSpeed.addListener(new ChangeListener() {
         @Override public void changed(ChangeEvent e, Actor a) {
-            if(playSpeed[0] == 1f) { playSpeed[0]=2f; btnSpeed.setText("Speed: 2x"); }
+            if(playSpeed[0] == 0.5f) { playSpeed[0]=1f; btnSpeed.setText("Speed: 1x"); }
+            else if(playSpeed[0] == 1f) { playSpeed[0]=2f; btnSpeed.setText("Speed: 2x"); }
             else if(playSpeed[0] == 2f) { playSpeed[0]=4f; btnSpeed.setText("Speed: 4x"); }
             else if(playSpeed[0] == 4f) { playSpeed[0]=8f; btnSpeed.setText("Speed: 8x"); }
-            else { playSpeed[0]=1f; btnSpeed.setText("Speed: 1x"); }
+            else if(playSpeed[0] == 8f) { playSpeed[0]=16f; btnSpeed.setText("Speed: 16x"); }
+            else { playSpeed[0]=0.5f; btnSpeed.setText("Speed: 0.5x"); }
         }
     });
 
@@ -405,12 +412,28 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
     controls.add(btnSpeed).minWidth(165).height(44).pad(6);
     controls.add(btnSkip).minWidth(175).height(44).pad(6);
 
+    // Keyboard: Space = pause / resume, Right arrow = one step, Home = back to the start, End = skip to the end.
+    final InputListener keys = new InputListener() {
+        @Override public boolean keyDown(InputEvent event, int keycode) {
+            if (keycode == Input.Keys.SPACE) { btnPause.fire(new ChangeListener.ChangeEvent()); return true; }
+            if (keycode == Input.Keys.RIGHT) { btnStep.fire(new ChangeListener.ChangeEvent()); return true; }
+            if (keycode == Input.Keys.END) { btnSkip.fire(new ChangeListener.ChangeEvent()); return true; }
+            if (keycode == Input.Keys.HOME) { timeline.setValue(0); return true; }
+            return false;
+        }
+    };
+    stage.addListener(keys);
+    Label hint = new Label("Space: pause   Right: step   Home: restart   End: skip", skin);
+    hint.setFontScale(0.65f);
+    hint.setColor(Color.LIGHT_GRAY);
+    panel.getButtonTable().add(hint).padBottom(4f).row();
     panel.getButtonTable().add(controls).row();
     TextButton closeBtn = new TextButton("Close", skin);
     closeBtn.addListener(new ChangeListener() {
         @Override
         public void changed(ChangeEvent event, Actor actor) {
             stage.getRoot().removeAction(replayDriver);
+            stage.removeListener(keys);
             panel.remove();
             cutIn.dismiss();
         }
@@ -419,6 +442,66 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
 
     panel.show(stage);
 }
+
+    /** The end-of-battle card: who won, what each side lost, what fell and what was looted. Built only from the replay events. */
+    private Table buildSummary(MyLinkedList<BattleEvent> events, String atkName, String defName) {
+        com.yourname.got.logic.util.EventArmyState first = null, last = null;
+        int destroyed = 0;
+        java.util.Map<String, Integer> loot = new java.util.LinkedHashMap<>();
+        for (BattleEvent e : events) {
+            if (e instanceof com.yourname.got.logic.util.EventArmyState st) { if (first == null) first = st; last = st; }
+            if (e instanceof com.yourname.got.logic.util.EventBuildingDestroyed d) {
+                destroyed++;
+                if (d.lootType != null && d.lootAmount > 0) loot.merge(d.lootType, d.lootAmount, Integer::sum);
+            }
+        }
+        Table t = new Table(skin);
+        t.setBackground(skin.newDrawable("white", new Color(0.16f, 0.18f, 0.24f, 0.95f)));
+        t.pad(12f);
+        int outcome = last != null ? last.outcome : 0;
+        String result = outcome == 1 ? "VICTORY - " + atkName + " broke the defence"
+            : outcome == 2 ? "DEFEAT - " + defName + " held the line" : "Battle over";
+        Label head = new Label(result, skin);
+        head.setFontScale(1.1f);
+        head.setColor(outcome == 1 ? Color.GOLD : outcome == 2 ? Color.CYAN : Color.LIGHT_GRAY);
+        t.add(head).colspan(2).left().padBottom(8f).row();
+        if (first != null && last != null) {
+            t.add(sideLosses("Attackers (" + atkName + ")", Color.ORANGE, first.attackers, last.attackers)).top().left().padRight(30f);
+            t.add(sideLosses("Defenders (" + defName + ")", Color.CYAN, first.defenders, last.defenders)).top().left().row();
+        }
+        Label extra = new Label("Buildings destroyed: " + destroyed
+            + (loot.isEmpty() ? "" : "     Loot: " + loot.toString().replaceAll("[{}]", "").replace("=", " ")), skin);
+        extra.setFontScale(0.85f);
+        extra.setColor(Color.LIGHT_GRAY);
+        extra.setWrap(true);
+        t.add(extra).colspan(2).growX().padTop(8f).row();
+        return t;
+    }
+
+    private Table sideLosses(String title, Color color, java.util.List<com.yourname.got.logic.util.EventArmyState.Unit> start,
+                             java.util.List<com.yourname.got.logic.util.EventArmyState.Unit> end) {
+        Table t = new Table(skin);
+        Label h = new Label(title, skin);
+        h.setFontScale(0.85f);
+        h.setColor(color);
+        t.add(h).left().padBottom(3f).row();
+        java.util.Map<String, Integer> before = new java.util.LinkedHashMap<>(), after = new java.util.HashMap<>();
+        for (var u : start) before.merge(u.type, u.count, Integer::sum);
+        for (var u : end) after.merge(u.type, u.count, Integer::sum);
+        if (before.isEmpty()) {
+            Label none = new Label("No soldiers", skin);
+            none.setFontScale(0.8f);
+            t.add(none).left().row();
+        }
+        for (var en : before.entrySet()) {
+            int left = after.getOrDefault(en.getKey(), 0);
+            Label l = new Label(en.getKey() + ": " + en.getValue() + " -> " + left + "  (lost " + (en.getValue() - left) + ")", skin);
+            l.setFontScale(0.8f);
+            l.setColor(ArmyStatusPanel.colorOf(en.getKey()));
+            t.add(l).left().row();
+        }
+        return t;
+    }
 
     private interface BarUpdater { void accept(BattleEvent ev); }
 

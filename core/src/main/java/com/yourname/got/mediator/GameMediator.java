@@ -1620,11 +1620,9 @@ public void initiateGameSession(GameOfThrones game) {
         return BuildingManager.getConstructionOptions(userInGame);
     }
 
-    /** Turns a base duration (in minutes, as stored in the balance tables) into the real time it takes at the current game speed. */
-    public String formatWorkDuration(int baseMinutes) {
-        int speed = (currentGame != null) ? Math.max(1, currentGame.getSpeed()) : 1;
-        int seconds = com.yourname.got.logic.Config.GameConfig.adjustTime(baseMinutes, speed);
-        return seconds < 60 ? seconds + "s" : (seconds / 60) + "m " + String.format("%02d", seconds % 60) + "s";
+    /** Real seconds of work, written as "45s", "1m 05s" or "1h 02m". (The option lists already hold real seconds.) */
+    public String formatWorkSeconds(int seconds) {
+        return com.yourname.got.logic.Config.GameConfig.formatDurationSeconds(seconds);
     }
 
     public MyLinkedList<BuildingManager.UpgradeOption> getUpgradeOptions() {
