@@ -79,6 +79,20 @@ class GameClockTest {
     }
 
     @Test
+    void advanceMovesTheClockForwardFrozenOrRunning() throws Exception {
+        TestWorld.reset(true);
+        long a = GameClock.now();
+        GameClock.advance(null, 3_600_000L);
+        Check.that(GameClock.now() - a >= 3_600_000L && GameClock.now() - a < 3_605_000L, "running clock jumped one hour");
+        GameClock.freeze(null);
+        long f = GameClock.now();
+        GameClock.advance(null, 1000L);
+        Check.that(GameClock.now() == f + 1000L, "frozen clock moves by exactly the amount");
+        GameClock.reset();
+        Check.assertAll();
+    }
+
+    @Test
     void checkpointsRestoreTheSameMoment() throws Exception {
         TestWorld.reset(true);
         GameUser u1 = new GameUser("alice", "1234", 1), u2 = new GameUser("bob", "1234", 2);
@@ -92,6 +106,12 @@ class GameClockTest {
         GameOfThrones restored = GameFileUtility.restoreCheckpoint(g, file);
         Check.that(restored != null && restored.getClockFrozenAt() != null, "restored game comes back frozen");
         Check.that(GameFileUtility.restoreCheckpoint(g, "../evil.ser") == null, "paths outside the folder are refused");
+        for (int i = 0; i < 4; i++) { Thread.sleep(1100); GameFileUtility.saveCheckpoint(g, "Before skip " + i); }
+        GameFileUtility.pruneCheckpoints(g, "Before skip", 2);
+        int left = 0;
+        for (String c : GameFileUtility.listCheckpoints(g)) if (c.contains("Before skip")) left++;
+        Check.that(left == 2, "only the newest 2 automatic checkpoints are kept, found " + left);
+        Check.that(GameFileUtility.listCheckpoints(g).contains(file), "named checkpoints are never pruned");
         GameClock.reset();
         Check.assertAll();
     }

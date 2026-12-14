@@ -225,6 +225,17 @@ public class GameFileUtility {
         return out;
     }
 
+    /** Keeps only the newest {@code keep} checkpoints whose label starts with {@code labelPrefix} (automatic ones pile up). */
+    public static synchronized void pruneCheckpoints(GameOfThrones game, String labelPrefix, int keep) {
+        if (game == null) return;
+        int seen = 0;
+        for (String f : listCheckpoints(game)) { // newest first
+            if (f.length() > 17 && f.substring(17).startsWith(labelPrefix) && ++seen > keep) {
+                new File(checkpointDir(game), f).delete();
+            }
+        }
+    }
+
     /** "20261214-153000__Mid game.ser" -> "Mid game (2026-12-14 15:30)". */
     public static String checkpointTitle(String fileName) {
         try {

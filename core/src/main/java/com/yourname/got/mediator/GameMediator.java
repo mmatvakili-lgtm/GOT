@@ -876,6 +876,50 @@ public void initiateGameSession(GameOfThrones game) {
         return new Result(true, "Checkpoint saved: " + GameFileUtility.checkpointTitle(file) + ". Time is frozen.");
     }
 
+    /**
+     * Demo tool: lets 1-10 game days pass at once. Safe by construction:
+     *   1. a checkpoint "Before skip" is saved first (the last 5 are kept), so the previous moment can always be restored;
+     *   2. the game clock is moved forward, then one normal game update runs, so buildings finish, resources accrue,
+     *      missions arrive and the day/season/ending logic all see the later moment exactly as they would after waiting;
+     *   3. if the game was frozen it stays frozen, otherwise it simply keeps running from the new moment.
+     * Refused when the game is over or when the jump would make the game file look abandoned to the lobby clean-up.
+     */
+    public Result skipGameDays(int days) {
+        if (currentGame == null || currentUser == null) return new Result(false, "No game is running.");
+        if (currentGame.isFinished()) return new Result(false, "The game is already over.");
+        if (days < 1 || days > 10) return new Result(false, "You can skip 1 to 10 days at a time.");
+        GameUser me = currentGame.getUser(currentUser.getId());
+        if (me == null) return new Result(false, "Your player was not found in this game.");
+
+        int speed = Math.max(1, currentGame.getSpeed());
+        long millis = Math.max(1000L, days * 86_400_000L / speed);
+        long afterDays = (com.yourname.got.logic.util.GameClock.now() + millis - currentGame.getGameTime().startTime) / 86_400_000L;
+        if (afterDays >= 20) {
+            return new Result(false, "Too far ahead for this game speed (the game file would count as abandoned). Use a checkpoint instead.");
+        }
+
+        boolean wasFrozen = com.yourname.got.logic.util.GameClock.isFrozen();
+        int dayBefore = currentGame.getGameTime().getDay();
+        Result cp = createCheckpoint("Before skip day " + dayBefore); // also freezes: nothing moves while we work
+        if (!cp.isSuccess()) return new Result(false, "Could not save the safety checkpoint, nothing was skipped.");
+        GameFileUtility.pruneCheckpoints(currentGame, "Before skip", 5);
+
+        try {
+            com.yourname.got.logic.util.GameClock.advance(currentGame, millis);
+            com.yourname.got.logic.system.GameUpdater.updateGlobalState(currentGame);
+            com.yourname.got.logic.system.GameUpdater.updateUser(me, this);
+        } catch (RuntimeException e) {
+            GameLog.error("Skip ahead failed, going back to the checkpoint: " + e);
+            java.util.List<String> cps = GameFileUtility.listCheckpoints(currentGame);
+            if (!cps.isEmpty()) restoreCheckpoint(cps.get(0));
+            return new Result(false, "Skipping failed; the game was put back to how it was.");
+        }
+        if (!wasFrozen) com.yourname.got.logic.util.GameClock.resume(currentGame);
+        GameFileUtility.saveFullGameState(currentGame);
+        return new Result(true, days + " day(s) passed: now day " + currentGame.getGameTime().getDay()
+            + (wasFrozen ? ". Time is still frozen." : ". Time is running."));
+    }
+
     public java.util.List<String> listCheckpoints() {
         return GameFileUtility.listCheckpoints(currentGame);
     }

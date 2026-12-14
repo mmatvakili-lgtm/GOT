@@ -59,6 +59,17 @@ public final class GameClock {
         return true;
     }
 
+    /**
+     * Moves the game clock forward by this many milliseconds, as if that much game time had passed (works frozen or
+     * running). Used by the demo "skip ahead" tool; everything that depends on time then sees the later moment.
+     */
+    public static synchronized void advance(GameOfThrones game, long millis) {
+        if (millis <= 0) return;
+        if (frozenAt != null) frozenAt = frozenAt + millis;
+        else offset = offset - millis;
+        if (game != null) game.setClockState(offset, frozenAt);
+    }
+
     /** "Now" for a game that may not be the active one (lobby clean-up reads games from disk). */
     public static long nowFor(GameOfThrones game) {
         if (game == null) return now();

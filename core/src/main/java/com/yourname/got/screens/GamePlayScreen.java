@@ -3705,6 +3705,38 @@ private void addPortIconsToStage() {
         });
         content.add(status).width(580).left().row();
         content.add(freezeBtn).width(300).height(50).left().row();
+        // Demo kit: one-click named checkpoints and a safe "skip ahead".
+        content.add(new Label("Demo kit", skin, "title")).left().padTop(10).row();
+        Table quick = new Table();
+        for (final String preset : new String[]{"Start", "Middle", "Final"}) {
+            TextButton qb = new TextButton("Save: " + preset, skin);
+            qb.addListener(new ClickListener() {
+                @Override public void clicked(InputEvent event, float x, float y) {
+                    Result r = mediator.createCheckpoint(preset);
+                    if (r.isSuccess()) addSystem(r.getMessage()); else addError(r.getMessage());
+                    refresh[0].run();
+                }
+            });
+            quick.add(qb).width(150).height(42).padRight(8);
+        }
+        content.add(quick).left().row();
+        Label skipInfo = new Label("Skip ahead: a safety checkpoint is saved first, so you can always restore the moment before.", skin);
+        skipInfo.setWrap(true);
+        skipInfo.setFontScale(0.8f);
+        content.add(skipInfo).width(580).left().row();
+        Table skips = new Table();
+        for (final int d : new int[]{1, 5, 10}) {
+            TextButton sb = new TextButton("+" + d + (d == 1 ? " day" : " days"), skin);
+            sb.addListener(new ClickListener() {
+                @Override public void clicked(InputEvent event, float x, float y) {
+                    Result r = mediator.skipGameDays(d);
+                    if (r.isSuccess()) addSystem(r.getMessage()); else addError(r.getMessage());
+                    refresh[0].run();
+                }
+            });
+            skips.add(sb).width(120).height(42).padRight(8);
+        }
+        content.add(skips).left().row();
         content.add(new Label("Checkpoints", skin, "title")).left().padTop(10).row();
         content.add(nameField).width(430).height(40).left().row();
         content.add(saveBtn).width(380).height(46).left().row();
