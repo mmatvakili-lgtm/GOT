@@ -111,7 +111,7 @@ class GameClockTest {
 
             // pretend bob was last seen long ago (far more than 5 game days)
             Field(g, "lastSeen", new java.util.HashMap<Integer, Long>(java.util.Map.of(
-                u1.getId(), GameClock.now(), u2.getId(), GameClock.now() - 30L * 24 * 3600 * 1000)));
+                u1.getId(), GameClock.now(), u2.getId(), GameClock.now() - 7L * 24 * 3600 * 1000 / Math.max(1, g.getSpeed()) - 5000L)));
 
             AfkAutopilot.tick(g, Set.of(u1.getId()));
             Check.that(u2.getKingdom().getBuildings().size() == before, "switched off: nothing is done");
@@ -121,7 +121,7 @@ class GameClockTest {
             Check.that(u2.getKingdom().getBuildings().size() == before, "a present player is never helped");
 
             Field(g, "lastSeen", new java.util.HashMap<Integer, Long>(java.util.Map.of(
-                u1.getId(), GameClock.now(), u2.getId(), GameClock.now() - 30L * 24 * 3600 * 1000)));
+                u1.getId(), GameClock.now(), u2.getId(), GameClock.now() - 7L * 24 * 3600 * 1000 / Math.max(1, g.getSpeed()) - 5000L)));
             AfkAutopilot.tick(g, Set.of(u1.getId()));
             Check.that(u2.getKingdom().getBuildings().size() > before, "an absent player gets a building");
             Check.assertAll();
