@@ -42,11 +42,11 @@ public class GameRecord implements Serializable {
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("========================================\n");
-        sb.append("   📜 سابقه بازی: ").append(gameName).append(" 📜\n");
+        sb.append("   Game record: ").append(gameName).append("\n");
         sb.append("========================================\n");
-        sb.append("🕒 مدت زمان بازی: ").append(gameDuration).append("\n");
-        sb.append("⚙️ نتیجه نهایی: ").append(finalGameResult).append("\n\n");
-        sb.append("--- 🏆 رتبه‌بندی بازیکنان 🏆 ---\n");
+        sb.append("Game duration: ").append(gameDuration).append("\n");
+        sb.append("Final result: ").append(finalGameResult).append("\n\n");
+        sb.append("--- Player ranking ---\n");
 
         int rank = 1;
         for (PlayerResult pr : playerResults) {

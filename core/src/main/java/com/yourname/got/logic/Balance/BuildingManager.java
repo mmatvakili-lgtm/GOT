@@ -228,7 +228,7 @@ public final class BuildingManager implements Serializable {
         // 1. بررسی اتمام ساخت
         if (building.getStatus() == Status.underConstruction && building.isConstructionComplete(gameSpeed)) {
             building.completeConstruction();
-            GameFileUtility.saveFullGameState(building.getKingdom().getOwner().getGame());
+            GameFileUtility.saveFullGameStateSoon(building.getKingdom().getOwner().getGame());
             visualStateChanged = true;
 
             // فقط اگر اسم ساختمان شامل WallsOfGate "نبود" پیام بده
@@ -240,7 +240,7 @@ public final class BuildingManager implements Serializable {
         // 2. بررسی اتمام ارتقاء
         else if (building.getStatus() == Status.upgrading && building.isUpgradeComplete(gameSpeed)) {
             building.completeUpgrade();
-            GameFileUtility.saveFullGameState(building.getKingdom().getOwner().getGame());
+            GameFileUtility.saveFullGameStateSoon(building.getKingdom().getOwner().getGame());
             visualStateChanged = true;
 
             if (!building.getName().contains("WallsOfGate")) {
@@ -251,7 +251,7 @@ public final class BuildingManager implements Serializable {
         // 3. بررسی اتمام تعمیر
         else if (building.getStatus() == Status.underRepair && building.isRepairComplete(gameSpeed)) {
             building.completeRepair(gameSpeed);
-            GameFileUtility.saveFullGameState(building.getKingdom().getOwner().getGame());
+            GameFileUtility.saveFullGameStateSoon(building.getKingdom().getOwner().getGame());
             visualStateChanged = true;
 
             if (!building.getName().contains("WallsOfGate")) {

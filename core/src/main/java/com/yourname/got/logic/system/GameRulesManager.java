@@ -269,7 +269,7 @@ public class GameRulesManager implements Serializable {
         Kingdom kingdom = user.getKingdom();
         int castleLevel = kingdom.getCastle().getLevel();
 
-        sendMessage("\n🏰 وضعیت ساخت‌وساز در سطح قلعه " + castleLevel + ":");
+        sendMessage("\nConstruction status at castle level " + castleLevel + ":");
 
         String[] buildingTypes = {
             "Mine", "Storage", "DefensiveTower", "Gate", "Barrack", "Camp", "CrowTower", "Transport"
@@ -309,7 +309,7 @@ public class GameRulesManager implements Serializable {
                 int overOneTypes = 0;
                 for (int c : counts) if (c >= 2) overOneTypes++;
 
-                StringBuilder sb = new StringBuilder("✅ منابع قابل ساخت: ");
+                StringBuilder sb = new StringBuilder("Buildable resources: ");
                 for (int i = 0; i < 4; i++) {
                     int count = counts[i];
                     if (count >= 2) continue;
@@ -325,9 +325,9 @@ public class GameRulesManager implements Serializable {
                 sendMessage(sb.toString());
             } else {
                 if (totalCount < allowedCount)
-                    sendMessage("✅ قابل ساخت: بله");
+                    sendMessage("Can build: yes");
                 else
-                    sendMessage("⛔ قابل ساخت: خیر");
+                    sendMessage("Can build: no");
             }
         }
     }
@@ -336,7 +336,7 @@ public class GameRulesManager implements Serializable {
         Kingdom kingdom = user.getKingdom();
         int castleLevel = kingdom.getCastle().getLevel();
 
-        sendMessage("\n⬆️ ساختمان‌های قابل ارتقاء در سطح قلعه " + castleLevel + ":");
+        sendMessage("\nUpgradable buildings at castle level " + castleLevel + ":");
 
         boolean found = false;
         for (Building b : kingdom.getBuildings()) {
@@ -344,33 +344,33 @@ public class GameRulesManager implements Serializable {
             if (b.getStatus() == Status.upgrading) continue;
             if (b.getLevel() >= castleLevel) continue;
 
-            sendMessage("- " + b.getName() + " (سطح " + b.getLevel() +
-                ") در موقعیت " + b.getPosition().getX() + "," + b.getPosition().getY());
+            sendMessage("- " + b.getName() + " (level " + b.getLevel() +
+                ") at " + b.getPosition().getX() + "," + b.getPosition().getY());
             found = true;
         }
 
         if (!found) {
-            sendMessage("⛔ هیچ ساختمانی برای ارتقاء وجود ندارد.");
+            sendMessage("No building can be upgraded.");
         }
     }
 
     public void printRepairableBuildings(GameUser user) {
         Kingdom kingdom = user.getKingdom();
 
-        sendMessage("\n🛠️ ساختمان‌های قابل تعمیر:");
+        sendMessage("\nRepairable buildings:");
 
         boolean found = false;
         for (Building b : kingdom.getBuildings()) {
             if (!b.isDestroyed()) continue;
             if (b.getStatus() == Status.underRepair) continue;
 
-            sendMessage("- " + b.getName() + " در موقعیت " +
+            sendMessage("- " + b.getName() + " at " +
                 b.getPosition().getX() + "," + b.getPosition().getY());
             found = true;
         }
 
         if (!found) {
-            sendMessage("⛔ هیچ ساختمانی برای تعمیر وجود ندارد.");
+            sendMessage("No building can be repaired.");
         }
     }
 
@@ -378,7 +378,7 @@ public class GameRulesManager implements Serializable {
         Kingdom kingdom = user.getKingdom();
         UserSubMap userSubMap = kingdom.getUserMap();
 
-        sendMessage("\n💣 ساختمان‌های قابل تخریب:");
+        sendMessage("\nDestroyable buildings:");
 
         boolean found = false;
         for (Building b : kingdom.getBuildings()) {
@@ -388,14 +388,14 @@ public class GameRulesManager implements Serializable {
             Position localPos = userSubMap.globalToLocal(b.getPosition());
             String coords = localPos != null
                 ? "(" + (localPos.getX() + 1) + "," + (localPos.getY() + 1) + ")"
-                : "❌ خارج از محدوده";
+                : "outside the map";
 
-            sendMessage("- " + b.getName() + " در موقعیت " + coords);
+            sendMessage("- " + b.getName() + " at " + coords);
             found = true;
         }
 
         if (!found) {
-            sendMessage("⛔ هیچ ساختمانی برای تخریب وجود ندارد.");
+            sendMessage("No building can be destroyed.");
         }
     }
 }

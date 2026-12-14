@@ -280,8 +280,8 @@ public class GameOfThrones implements Serializable {
         // --- END OF THE DEFINITIVE FIX ---
 
         // ارسال اعلان برای سایر بازیکنان (مثل قبل)
-        String title = "یک فرمانروا سقوط کرد!";
-        String body = "فرمانروای " + defeatedUser.getKingdom().getType() + "، " + defeatedUser.getUsername() + "، در نبرد شکست خورد و از دور رقابت‌ها کنار رفت.";
+        String title = "A ruler has fallen!";
+        String body = "The ruler of " + defeatedUser.getKingdom().getType() + ", " + defeatedUser.getUsername() + ", was defeated in battle and is out of the competition.";
 
         // فراخوانی پنل شکست فقط برای بازیکن شکست‌خورده (مثل قبل)
         if (GameMediator.getInstance() != null) {
@@ -751,7 +751,7 @@ public class GameOfThrones implements Serializable {
                 missions.remove(mission);
                 completedNode = completedNode.next;
             }
-            GameFileUtility.saveFullGameState(this);
+            GameFileUtility.saveFullGameStateSoon(this);
         }
         GameLog.info("--- Finished checking missions ---");
     }
@@ -847,10 +847,10 @@ public class GameOfThrones implements Serializable {
 
             // ذخیره وضعیت جدید بازی (با یک بازیکن کمتر)
             GameFileUtility.updateGame(this);
-            return new Result(true, "بازیکن " + userToRemove.getUsername() + " با موفقیت از بازی خارج و وضعیت او پاک‌سازی شد.");
+            return new Result(true, "Player " + userToRemove.getUsername() + " was removed from the game and their state was cleared.");
 
         } else {
-            return new Result(false, "خطا: بازیکن مورد نظر در این بازی یافت نشد.");
+            return new Result(false, "Error: that player was not found in this game.");
         }
     }
     public GameUser userPostAvailable(int id, GameUser user) {
@@ -870,8 +870,8 @@ public class GameOfThrones implements Serializable {
 
     public void broadcastWallHelpNotice() {
         int delaySeconds = 0;
-        String title = "درخواست کمک به دیوار";
-        String note = "🧱 لطفاً به دیوار کمک کنید! در صورت سقوط آن، همه اقلیم‌ها آسیب می‌بینند.";
+        String title = "Wall help request";
+        String note = "Please help the wall! If it falls, every kingdom takes damage.";
 
         for (GameUser user : User) {
             if (user != null && user.getKingdom() != null) {

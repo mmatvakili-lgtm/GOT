@@ -55,7 +55,7 @@ public class Time implements Serializable {
 
     public String getFormattedElapsedTime() {
         if (startTime == null) {
-            return "هنوز شروع نشده";
+            return "Not started yet";
         }
 
         long elapsedMillis = System.currentTimeMillis() - startTime;
@@ -69,7 +69,7 @@ public class Time implements Serializable {
         long remainingSecondsAfterHours = remainingSecondsAfterDays % 3600;
         long minutes = remainingSecondsAfterHours / 60;
 
-        return String.format("%d روز, %d ساعت و %d دقیقه", days, hours, minutes);
+        return String.format("%d days, %d hours and %d minutes", days, hours, minutes);
     }
     public Long getStartTime() {
         return startTime;

@@ -1202,6 +1202,11 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         panel.button("Cancel", false);
         panel.show(stage);
     }
+    /** Soldier icons exist per generic type (INFANTRY, ARCHER, ...), not per kingdom-specific display name. */
+    private Actor createSoldierIcon(SoldierType type) {
+        return new Image(GameFileUtility.getBuildingTexture(type.name(), 0));
+    }
+
     private Actor createPlaceholder(String name , int level) {
         Image placeholder = new Image(GameFileUtility.getBuildingTexture(name,level-1));
         return placeholder;
@@ -1280,8 +1285,8 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         content.setBackground(skin.newDrawable("white", new Color(0.6f, 0.6f, 0.6f, 1f)));
 
         String infoText = String.format(
-            "Building: %s\nLevel: %d -> %d\nUpgrade Time: %d turns\n\nCost to Upgrade:\n%s",
-            upgradeData.name, upgradeData.currentLevel, upgradeData.nextLevel, upgradeData.time, upgradeData.costString
+            "Building: %s\nLevel: %d -> %d\nUpgrade Time: %s\n\nCost to Upgrade:\n%s",
+            upgradeData.name, upgradeData.currentLevel, upgradeData.nextLevel, mediator.formatWorkDuration(upgradeData.time), upgradeData.costString
         );
         Label infoLabel = new Label(infoText, skin);
         infoLabel.setAlignment(Align.left);
@@ -1352,8 +1357,8 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         content.setBackground(skin.newDrawable("white", new Color(0.6f, 0.6f, 0.6f, 1f)));
 
         String infoText = String.format(
-            "Building: %s \nLevel %d\nRepair Time: %d turns\n\nCost to Repair:\n%s",
-            repairData.name, repairData.level, repairData.time, repairData.costString
+            "Building: %s \nLevel %d\nRepair Time: %s\n\nCost to Repair:\n%s",
+            repairData.name, repairData.level, mediator.formatWorkDuration(repairData.time), repairData.costString
         );
         Label infoLabel = new Label(infoText, skin);
         infoLabel.setAlignment(Align.left);
@@ -1518,7 +1523,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         content.pad(20).defaults().width(300).height(50).space(15);
 
         // دکمه برای نمایش ماموریت‌های در حال انجام
-        TextButton missionsBtn = new TextButton("وضعیت حملات (Ongoing Missions)", skin);
+        TextButton missionsBtn = new TextButton("Ongoing Missions", skin);
         missionsBtn.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -1528,7 +1533,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         });
 
         // دکمه برای نمایش تاریخچه نبردهای گذشته
-        TextButton battleHistoryBtn = new TextButton("تاریخچه نبردها (Battle History)", skin);
+        TextButton battleHistoryBtn = new TextButton("Battle History", skin);
         battleHistoryBtn.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -1817,7 +1822,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
             for (GameMediator.AttackReadySoldierInfo s : available) {
                 Table row = new Table(skin);
                 row.pad(5);
-                row.add(createPlaceholder(s.displayName, 1)).size(48).padRight(10);
+                row.add(createSoldierIcon(s.type)).size(48).padRight(10);
                 row.add(new Label(s.displayName + " (Av: " + s.availableCount + ")", skin)).left().expandX().fillX();
 
                 TextField qty = new TextField("0", skin);
@@ -2245,7 +2250,7 @@ private Table buildMapView(Tile[][] mapGrid, boolean isBlurry) {
             row.pad(8);
 
             row.add(new Label("#" + (i + 1), skin)).width(36).center();
-            row.add(createPlaceholder(name, 1)).size(36).padRight(8);
+            row.add(createSoldierIcon(t)).size(36).padRight(8);
             row.add(new Label(name + "  x" + count, skin)).left().expandX().fillX();
 
             TextButton up = new TextButton("↑", skin);
@@ -4106,6 +4111,8 @@ private void renderTilesAndUpdate() {
         stage.addActor(change);
     }
 
+    private String lastHousingText = null;
+
     private void refreshDynamicInfo() {
         lblUsername.setText("< " + safeUsername() + " >");
         lblKingdom.setText("Lord of " + safeKingdomName());
@@ -4127,9 +4134,13 @@ private void renderTilesAndUpdate() {
             }
             lblHero.setText("Hero: " + mediator.getCurrentGameUser().getKingdom().getHero().getStatusText());
             lblTotalSoldiers.setText(mediator.getTotalSoldierInfo());
-            lblHousing.setText(mediator.getArmyHousingInfo());
-            lblHousing.pack();
-            lblHousing.setPosition(24f, stage.getHeight() - 548f - lblHousing.getHeight() / 2f);
+            String housing = mediator.getArmyHousingInfo();
+            if (!java.util.Objects.equals(housing, lastHousingText)) { // re-layout only when the text really changed
+                lastHousingText = housing;
+                lblHousing.setText(housing);
+                lblHousing.pack();
+                lblHousing.setPosition(24f, stage.getHeight() - 548f - lblHousing.getHeight() / 2f);
+            }
         }
 
         if (lblWallStatus != null) {
@@ -4525,6 +4536,8 @@ public void render(float delta) {
     public void dispose() {
         // پاکسازی استیج و اسکین
         if (stage != null) stage.dispose();
+        // a following in-game screen may already hold icons from the shared cache, so only clear it when leaving the game
+        if (!(game.getScreen() instanceof GamePlayScreen)) GameFileUtility.disposeTextureCache();
         if (skin != null) skin.dispose();
         if (background != null) background.dispose();
 

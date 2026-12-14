@@ -39,6 +39,6 @@ public class PlayerResult implements Serializable {
     }
     @Override
     public String toString() {
-        return "بازیکن: " + username + " | امتیاز: " + score + " | وضعیت: " + status;
+        return "Player: " + username + " | Score: " + score + " | Status: " + status;
     }
 }

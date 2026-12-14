@@ -534,22 +534,52 @@ public class GameFileUtility {
 
 
 
-    public static Texture getBuildingTexture(String name, int level) {
+    // Icons were loaded from disk (a new GPU texture) on every call and never released, so each opened panel leaked
+    // dozens of them. They are cached by file name now; the in-game screen calls disposeTextureCache() when it closes.
+    private static final java.util.Map<String, Texture> textureCache = new java.util.HashMap<>();
+
+    public static synchronized Texture getBuildingTexture(String name, int level) {
         if (name == null || name.isEmpty()) {
-            return new Texture(Gdx.files.internal("icon/default-0.png"));
+            return cachedTexture("icon/default-0.png");
         }
 
         String normalized = normalizeBuildingName(name);
-
-        String fileName = "icon/" + normalized + "-" + level + ".png";
-
-        try {
-            return new Texture(Gdx.files.internal(fileName));
-        } catch (Exception e) {
-            return new Texture(Gdx.files.internal("icon/default-0.png"));
+        // The exact level first, then lower levels (some buildings have no art for every level, e.g. mine-stone-2),
+        // and for each one the spellings "mine-stone", "Mine-stone", "MINE-STONE" (file names are case sensitive on Linux).
+        for (int lvl = Math.max(level, 0); lvl >= 0; lvl--) {
+            String[] spellings = {
+                normalized,
+                Character.toUpperCase(normalized.charAt(0)) + normalized.substring(1),
+                normalized.toUpperCase()
+            };
+            for (String sp : spellings) {
+                String file = "icon/" + sp + "-" + lvl + ".png";
+                if (textureCache.containsKey(file) || Gdx.files.internal(file).exists()) {
+                    try {
+                        return cachedTexture(file);
+                    } catch (RuntimeException ignored) { /* try the next spelling */ }
+                }
+            }
         }
+        return cachedTexture("icon/default-0.png");
     }
 
+    private static Texture cachedTexture(String path) {
+        Texture t = textureCache.get(path);
+        if (t == null) {
+            t = new Texture(Gdx.files.internal(path)); // throws when the file is missing; callers fall back
+            textureCache.put(path, t);
+        }
+        return t;
+    }
+
+    /** Releases every cached icon. Safe to call more than once; the next request simply reloads. */
+    public static synchronized void disposeTextureCache() {
+        for (Texture t : textureCache.values()) {
+            try { t.dispose(); } catch (RuntimeException ignored) { }
+        }
+        textureCache.clear();
+    }
     // این متد را در فایل GameFileUtility.java به طور کامل جایگزین کنید
 
     private static String normalizeBuildingName(String rawName) {
