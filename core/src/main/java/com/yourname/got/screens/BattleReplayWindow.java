@@ -108,8 +108,10 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
     final Dialog panel = new Dialog("Battle Replay", skin, "default");
     panel.setModal(true);
     // --- تغییر ۱: افزایش سایز کلی پنل ---
-    panel.setSize(1000, 820);
-    panel.setPosition((stage.getWidth() - 1000) / 2f, (stage.getHeight() - 820) / 2f);
+    float pw = Math.min(1280f, stage.getWidth() * 0.94f);
+    float ph = Math.min(880f, stage.getHeight() * 0.92f);
+    panel.setSize(pw, ph);
+    panel.setPosition((stage.getWidth() - pw) / 2f, (stage.getHeight() - ph) / 2f);
 
     // --- بخش ۱: هدر و نوارهای سلامتی ---
     Table topTable = new Table();
@@ -123,9 +125,17 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
     lblDef.setColor(Color.CYAN);
     lblDef.setFontScale(1.2f); // فونت بزرگتر
 
-    ProgressBar.ProgressBarStyle barStyle = skin.get("default-horizontal", ProgressBar.ProgressBarStyle.class);
-    barStyle.background.setMinHeight(25);
-    barStyle.knobBefore.setMinHeight(25);
+    ProgressBar.ProgressBarStyle atkBarStyle = new ProgressBar.ProgressBarStyle();
+    atkBarStyle.background = skin.newDrawable("white", new Color(0.15f, 0.16f, 0.20f, 1f));
+    atkBarStyle.background.setMinHeight(20f);
+    atkBarStyle.knobBefore = skin.newDrawable("white", new Color(0.95f, 0.50f, 0.15f, 1f));
+    atkBarStyle.knobBefore.setMinHeight(20f);
+
+    ProgressBar.ProgressBarStyle defBarStyle = new ProgressBar.ProgressBarStyle();
+    defBarStyle.background = skin.newDrawable("white", new Color(0.15f, 0.16f, 0.20f, 1f));
+    defBarStyle.background.setMinHeight(20f);
+    defBarStyle.knobBefore = skin.newDrawable("white", new Color(0.22f, 0.72f, 0.95f, 1f));
+    defBarStyle.knobBefore.setMinHeight(20f);
 
     // --- رفع باگ: تنظیم پویا و دقیق ظرفیت نوار سلامتی بر اساس حجم واقعی ارتش ---
     long maxAtkHp = 100; // حداقل جان
@@ -140,9 +150,9 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
         }
     }
 
-    final ProgressBar attackerHealthBar = new ProgressBar(0, maxAtkHp, 1, false, barStyle);
+    final ProgressBar attackerHealthBar = new ProgressBar(0, maxAtkHp, 1, false, atkBarStyle);
     attackerHealthBar.setValue(maxAtkHp);
-    final ProgressBar defenderHealthBar = new ProgressBar(0, maxDefHp, 1, false, barStyle);
+    final ProgressBar defenderHealthBar = new ProgressBar(0, maxDefHp, 1, false, defBarStyle);
     defenderHealthBar.setValue(maxDefHp);
     // -------------------------------------------------------------------------
 
@@ -177,7 +187,7 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
     // Visual part of the replay: a small map of the defender's kingdom next to the text log. It is fed by the
     // structured events (setup / target / destroyed) in the playback loop below.
     final BattlefieldView battlefield = new BattlefieldView(skin,
-        (buildingName, buildingLevel) -> drawables.apply(buildingName, Math.max(0, buildingLevel - 1)), 22f);
+        (buildingName, buildingLevel) -> drawables.apply(buildingName, Math.max(0, buildingLevel - 1)), 34f);
     Table battlefieldBox = new Table(skin);
     battlefieldBox.setBackground(skin.newDrawable("white", new Color(0f, 0f, 0f, 0.6f)));
     Label battlefieldTitle = new Label("Battlefield", skin);
@@ -193,7 +203,7 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
     armyScroll.setScrollingDisabled(true, false);
     Table armyBox = new Table(skin);
     armyBox.setBackground(skin.newDrawable("white", new Color(0f, 0f, 0f, 0.6f)));
-    armyBox.add(armyScroll).width(battlefield.getWidth() + 16f).height(230f).pad(6f);
+    armyBox.add(armyScroll).width(battlefield.getWidth() + 16f).height(185f).pad(6f);
 
     Table leftColumn = new Table();
     leftColumn.add(battlefieldBox).row();
@@ -217,10 +227,20 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
     final boolean[] ended = {false}; // the "END OF BATTLE" line was added (the driver stays alive so a seek can resume)
     final long[] initialHealth = {maxAtkHp, maxDefHp};
 
+    final ReplayCutInOverlay cutIn = new ReplayCutInOverlay(skin, stage);
+    final boolean[] openingCutInShown = {false};
+
     Action replayDriver = new Action() {
         @Override
         public boolean act(float delta) {
             if (isPaused[0] && !stepPending[0]) return false;
+
+            if (cutIn.isShowing()) return false;
+            if (!openingCutInShown[0] && playSpeed[0] < 50f) {
+                openingCutInShown[0] = true;
+                cutIn.showOpeningClash(attackerName, defenderName);
+                return false;
+            }
 
             if (stepPending[0]) timeToNextEvent[0] = 0f;
             timeToNextEvent[0] -= delta * playSpeed[0];
@@ -266,6 +286,11 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
                     return false;
                 }
                 addEventToLogTable(logTable, event, skin, attackerHealthBar, defenderHealthBar);
+
+                if (event instanceof EventHeroDuel duel && playSpeed[0] < 50f) {
+                    cutIn.showHeroDuel(duel.attackerHero, duel.defenderHero, duel.attackerWon);
+                }
+
                 stepPending[0] = false;
 
                 logScroll.layout();
@@ -308,6 +333,7 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
         btnPause.setText("Pause");
         playSpeed[0] = 1000f; // one event per frame, i.e. practically instant
         btnSpeed.setText("Speed: max");
+        cutIn.dismiss();
     }});
 
     // Jump to any moment of the battle: the picture is rebuilt by replaying the events up to there at once.
@@ -342,10 +368,10 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
     }});
     panel.getContentTable().add(timeline).growX().padTop(6f).row();
 
-    controls.add(btnPause).width(130).height(50).pad(8);
-    controls.add(btnStep).width(100).height(50).pad(8);
-    controls.add(btnSpeed).width(150).height(50).pad(8);
-    controls.add(btnSkip).width(150).height(50).pad(8);
+    controls.add(btnPause).minWidth(140).height(44).pad(6);
+    controls.add(btnStep).minWidth(110).height(44).pad(6);
+    controls.add(btnSpeed).minWidth(165).height(44).pad(6);
+    controls.add(btnSkip).minWidth(175).height(44).pad(6);
 
     panel.getButtonTable().add(controls).row();
     TextButton closeBtn = new TextButton("Close", skin);
@@ -354,6 +380,7 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
         public void changed(ChangeEvent event, Actor actor) {
             stage.getRoot().removeAction(replayDriver);
             panel.remove();
+            cutIn.dismiss();
         }
     });
     panel.getButtonTable().add(closeBtn).width(200).height(50).padTop(10);

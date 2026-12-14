@@ -22,6 +22,7 @@ public final class GenericMercenaryMarket implements Serializable {
         addMercenaryOffer(bazar, SoldierType.INFANTRY, randomUpTo(MAX_BATCH_INFANTRY));
         addMercenaryOffer(bazar, SoldierType.ARCHER,   randomUpTo(MAX_BATCH_ARCHER));
         addMercenaryOffer(bazar, SoldierType.CAVALRY,  randomUpTo(MAX_BATCH_CAVALRY));
+        GameMediator.sendGlobalMessage("New mercenary shipments have arrived at the market.");
     }
 
     private static int randomUpTo(int max) {
@@ -61,7 +62,6 @@ public final class GenericMercenaryMarket implements Serializable {
                 null
         );
         bazar.add(t);
-        GameMediator.sendGlobalMessage("A new general mercenary shipment has been added to the market");
         GameLog.info("✅ A new general mercenary shipment has been added to the market");
     }
 }

@@ -80,7 +80,10 @@ public enum Tech {
     public static final class Requirement {
         public final Tech tech;
         public final int level;
-        Requirement(Tech tech, int level) { this.tech = tech; this.level = level; }
+        public Requirement(Tech tech, int level) {
+            this.tech = tech;
+            this.level = level;
+        }
     }
 
     public java.util.List<Requirement> requirements() {

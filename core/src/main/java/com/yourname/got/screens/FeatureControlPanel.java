@@ -103,6 +103,13 @@ public class FeatureControlPanel extends Table {
         return l;
     }
 
+    private Label label(String s, float scale, Color color) {
+        Label l = new Label(s, skin);
+        l.setFontScale(scale);
+        l.setColor(color);
+        return l;
+    }
+
     private Table badge(String s, Color color) {
         Table b = box(color);
         Label l = new Label(s, skin);
@@ -134,7 +141,9 @@ public class FeatureControlPanel extends Table {
         TextButton b = apply ? new TextButton(label, skin, "primary") : new TextButton(label, skin);
         b.getLabel().setColor(apply ? Color.WHITE : Color.BLACK);
         b.addListener(new ChangeListener() {
-            @Override public void changed(ChangeEvent event, Actor actor) { action.run(); }
+            @Override public void changed(ChangeEvent event, Actor actor) {
+                action.run();
+            }
         });
         return b;
     }
@@ -148,21 +157,20 @@ public class FeatureControlPanel extends Table {
         // header
         Table header = new Table();
         Table titles = new Table();
-        Label title = new Label("Features Control Center", skin, "title");
-        title.setFontScale(0.9f);
+        Label title = label("Features Control Center", 1.15f, Color.GOLD);
         titles.add(title).left().row();
         titles.add(text("Switch the optional features on or off and tune them. Admin only. Nothing is saved until you press Apply.",
             0.65f, MUTED)).width(720f).left();
         header.add(titles).left().expandX();
         if (!pending.isEmpty()) header.add(badge(pending.size() + " unsaved change(s)", WARN)).padRight(10f);
-        header.add(button("Back to admin panel", onBack)).width(190f).height(34f);
+        header.add(button("Back to admin panel", onBack)).minWidth(220f).height(36f);
         add(header).growX().padBottom(10f).row();
 
         // sidebar + page
         Table body = new Table();
         body.add(sidebar()).width(230f).top().padRight(12f);
-        Table content = new Table();
-        content.top().left();
+        Table content = box(BG);
+        content.top().left().pad(8f);
         switch (page) {
             case OVERVIEW -> buildOverview(content);
             default -> buildGroupPage(content, groupOf(page));
@@ -182,10 +190,10 @@ public class FeatureControlPanel extends Table {
             message = "Unsaved changes were discarded.";
             messageColor = MUTED;
             render();
-        })).width(170f).height(38f).padRight(8f);
+        })).minWidth(190f).height(38f).padRight(8f);
         TextButton apply = button("Apply changes", this::apply);
         apply.setDisabled(pending.isEmpty());
-        footer.add(apply).width(190f).height(38f);
+        footer.add(apply).minWidth(190f).height(38f);
         add(footer).growX().padTop(10f);
     }
 
@@ -223,7 +231,7 @@ public class FeatureControlPanel extends Table {
 
     // ------------------------------------------------------------------ overview
     private void buildOverview(Table content) {
-        content.add(text("What is in here?", 0.9f, Color.WHITE)).left().row();
+        content.add(label("What is in here?", 0.95f, Color.WHITE)).left().padBottom(4f).row();
         content.add(text("The base game is unchanged until you switch something on. Each feature below is off by default. "
             + "Open its page to read how it works and to tune it, or use the quick switch here.", 0.7f, MUTED)).width(790f).left().padBottom(10f).row();
         for (final Group g : Group.values()) {
@@ -238,7 +246,7 @@ public class FeatureControlPanel extends Table {
             card.add(info).left().expandX();
             Table right = new Table();
             right.add(toggle(groupOn(g), on -> setMaster(g, on), true)).padBottom(6f).row();
-            right.add(button("Open settings", () -> go(pageOf(g)))).width(150f).height(32f);
+            right.add(button("Open settings", () -> go(pageOf(g)))).minWidth(165f).height(34f);
             card.add(right).right();
             content.add(card).width(790f).padBottom(10f).row();
         }
@@ -265,9 +273,7 @@ public class FeatureControlPanel extends Table {
         Table head = box(CARD);
         head.pad(14f);
         Table titleBox = new Table();
-        Label name = new Label(g.title, skin, "title");
-        name.setFontScale(0.8f);
-        name.setColor(accent);
+        Label name = label(g.title, 1.1f, accent);
         titleBox.add(name).left().row();
         titleBox.add(text(g.summary, 0.7f, Color.WHITE)).width(520f).left();
         head.add(titleBox).left().expandX();
@@ -298,7 +304,7 @@ public class FeatureControlPanel extends Table {
     private Table howItWorks(Group g, Color accent) {
         Table t = box(CARD);
         t.pad(12f);
-        t.add(text("How it works", 0.8f, accent)).left().row();
+        t.add(label("How it works", 0.85f, accent)).left().padBottom(4f).row();
         String body = switch (g) {
             case BOTS -> "Bots are extra kingdoms controlled by the game, so you can play alone or fill empty slots. They exist only "
                 + "inside the game file (they are not accounts and never appear in the user list or the leaderboard) and carry the "
@@ -323,7 +329,7 @@ public class FeatureControlPanel extends Table {
     private Table presets(final Group g) {
         Table t = box(CARD);
         t.pad(10f);
-        t.add(text("Quick presets", 0.8f, Color.WHITE)).left().padRight(14f);
+        t.add(label("Quick presets", 0.8f, Color.WHITE)).left().padRight(14f);
         for (final String name : presetNames(g)) {
             t.add(button(name, () -> {
                 for (Map.Entry<String, Integer> e : presetValues(g, name).entrySet()) stage(e.getKey(), e.getValue());

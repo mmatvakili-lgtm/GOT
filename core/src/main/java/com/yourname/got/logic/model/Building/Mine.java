@@ -53,8 +53,7 @@ public class Mine extends Building implements Serializable {
         int baseProduction = GameBalance.getProductionPerMinute(resourceType, level);
         double multiplier = GameBalance.getKingdomProductionMultiplier(owner.getType(), resourceType);
         double researchBonus = com.yourname.got.logic.research.Research.multiplier(owner, com.yourname.got.logic.research.Effect.PRODUCTION);
-        int producedPerMinute = (int) Math.round(baseProduction * multiplier * difficultyMultiplier * researchBonus) ;
-        // Keep the fractional part: with a short tick (5 s) and slow speed, (int) alone threw away
+        double producedPerMinute = baseProduction * multiplier * difficultyMultiplier * researchBonus;        // Keep the fractional part: with a short tick (5 s) and slow speed, (int) alone threw away
         // everything below 1 unit and the mine could produce nothing at all.
         double exact = (producedPerMinute / 60.0) * secondsPassed * gameSpeed + fractionalProduction;
         int produced = (int) exact;
@@ -85,8 +84,8 @@ public class Mine extends Building implements Serializable {
         startRepair(gameSpeed);
         return true;
     }
-    @Override public int getRawRepairTime() { return 0; }
-    @Override public int getRawUpgradeTime() { return 0; }
-    @Override public int getRawBuildTime() { return 0; }
+    @Override public int getRawBuildTime() { return GameBalance.getBuildTimeMinutes(resourceType, level); }
+    @Override public int getRawUpgradeTime() { return GameBalance.getBuildTimeMinutes(resourceType, level); }
+    @Override public int getRawRepairTime() { return GameBalance.getMineRepairTimeMinutes(resourceType, level); }
     public String getResourceType() { return resourceType; }
 }

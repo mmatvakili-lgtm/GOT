@@ -799,8 +799,16 @@ public void initiateGameSession(GameOfThrones game) {
         // بررسی وضعیت شکست
         GameOfThrones.PlayerState playerState = currentGame.getPlayerState(currentUser.getId());
 
-        goToGamePlayScreen(); // انتقال به صفحه بازی
-
+        String prologueKey = "g" + game.getId() + "_u" + (currentUser != null ? currentUser.getId() : 0);
+        if (GoTGame.getInstance() != null && currentUser != null && currentUser.getKingdom() != null
+            && (playerState == null || playerState.status != GameOfThrones.PlayerStatus.DEFEATED)
+            && !UserSettings.hasSeenPrologue(prologueKey)) {
+            UserSettings.markPrologueSeen(prologueKey);
+            GoTGame.getInstance().setScreen(new OpeningCinematicScreen(
+                GoTGame.getInstance(), currentUser, game, this::goToGamePlayScreen));
+        } else {
+            goToGamePlayScreen(); // انتقال به صفحه بازی
+        }
         if (playerState != null && playerState.status == GameOfThrones.PlayerStatus.DEFEATED) {
             Gdx.app.postRunnable(() -> {
                 if (panelPresenter != null) {
@@ -2386,6 +2394,8 @@ public void initiateGameSession(GameOfThrones game) {
 
     // The method now accepts the defeated user's ID
     private final java.util.Set<Integer> defeatPanelShownFor = new java.util.HashSet<>();
+
+    private final java.util.Set<String> prologueShownFor = new java.util.HashSet<>();
 
     public void triggerDefeatPanelDisplay(int defeatedUserId) {
         // Only trigger the panel if the currently logged-in user is the one who was defeated.
