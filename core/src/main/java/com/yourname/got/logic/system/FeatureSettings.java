@@ -24,7 +24,8 @@ public final class FeatureSettings {
         BOTS("Bots", "Computer-controlled kingdoms that fill empty player slots."),
         EVENTS("Seasonal Events", "Random harvests, famines and trade windfalls that follow the seasons."),
         RESEARCH("Research Tree", "Technologies that permanently improve a kingdom."),
-        DIPLOMACY("Diplomacy", "Peace treaties and alliances: players can agree not to attack each other.");
+        DIPLOMACY("Diplomacy", "Peace treaties and alliances: players can agree not to attack each other."),
+        AUTOPILOT("Absent Players", "A player who stays away for days is helped along a little so they do not fall far behind.");
 
         public final String title, summary;
         Group(String title, String summary) { this.title = title; this.summary = summary; }
@@ -109,7 +110,22 @@ public final class FeatureSettings {
             10, 500, 100, " %", NOW),
         new Spec(Group.RESEARCH, "research.time.percent", "Research time",
             "Percent of the listed research time. 50 = twice as fast, 200 = twice as slow. Affects levels started from now on.",
-            10, 1000, 100, " %", NOW));
+            10, 1000, 100, " %", NOW),
+
+        new Spec(Group.AUTOPILOT, "afk.enabled", "Autopilot for absent players",
+            "When a player has not been in the game for the number of game days below, the game develops their kingdom a little: "
+                + "it keeps their buildings and mines running, builds one thing per day (same rules and costs as a player) and trains a few soldiers. "
+                + "It never attacks and never spends more than the player could.",
+            0, 1, 0, "", NOW),
+        new Spec(Group.AUTOPILOT, "afk.after.days", "Absent for at least",
+            "Game days without the player before the autopilot starts helping.",
+            1, 60, 5, " days", NOW),
+        new Spec(Group.AUTOPILOT, "afk.max.days", "Helps for at most",
+            "After this many game days of help the autopilot stops, so an absent player cannot be carried forever.",
+            1, 60, 10, " days", NOW),
+        new Spec(Group.AUTOPILOT, "afk.train.perDay", "Soldiers trained per day",
+            "Soldiers queued in the Barrack every day of autopilot (normal cost). 0 = only build, never train.",
+            0, 20, 3, " / day", NOW));
 
     private FeatureSettings() {}
 

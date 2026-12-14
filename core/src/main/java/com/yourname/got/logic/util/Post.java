@@ -19,7 +19,7 @@ public class Post extends MyLinkedList<Notice> implements Serializable {
         GameLog.info("\n📬 نامه‌های شما:");
         while (current!=null){
             if((current.data.receiver==null || (current.data.receiver != null && current.data.receiver.getId()==user.getId())) &&
-                    Duration.between(current.data.sendTime, LocalDateTime.now()).getSeconds() >= current.data.durationSeconds){
+                    Duration.between(current.data.sendTime, com.yourname.got.logic.util.GameClock.nowDateTime()).getSeconds() >= current.data.durationSeconds){
                 GameLog.info(displayCounter + "- " + current.data);
                 displayCounter++;
             }
@@ -36,7 +36,7 @@ public class Post extends MyLinkedList<Notice> implements Serializable {
         int currentDisplayIndex = 0;
         while (current != null){
             if ((current.data.receiver == null || (current.data.receiver != null && current.data.receiver.getId() == user.getId())) &&
-                    Duration.between(current.data.sendTime, LocalDateTime.now()).getSeconds() >= current.data.durationSeconds) {
+                    Duration.between(current.data.sendTime, com.yourname.got.logic.util.GameClock.nowDateTime()).getSeconds() >= current.data.durationSeconds) {
                 if (currentDisplayIndex == displayedIndex) {
                     GameLog.info("\n--- جزئیات نامه ---");
                     GameLog.info("شماره نامه: " + current.data.letterNumber);

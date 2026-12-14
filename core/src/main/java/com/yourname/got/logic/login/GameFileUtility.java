@@ -183,6 +183,77 @@ public class GameFileUtility {
         return null;
     }
 
+    // --- checkpoints ------------------------------------------------------------------------------------------
+    // A checkpoint is a named copy of the game file (GAMES/game_<id>/checkpoints). Restoring one puts that exact moment
+    // back, frozen, so a demo can be rewound to "start", "mid game", "before the final battle" again and again.
+    private static File checkpointDir(GameOfThrones game) {
+        return new File(GAME_FOLDER + File.separator + "game_" + game.getId() + File.separator + "checkpoints");
+    }
+
+    private static File mainSaveFile(GameOfThrones game) {
+        return new File(GAME_FOLDER + File.separator + "game_" + game.getId() + File.separator + game.getName() + "_" + game.getId() + ".ser");
+    }
+
+    /** Saves the game now and keeps a copy under the label. Returns the checkpoint's file name, or null on failure. */
+    public static synchronized String saveCheckpoint(GameOfThrones game, String label) {
+        if (game == null) return null;
+        try {
+            saveFullGameState(game);
+            File dir = checkpointDir(game);
+            if (!dir.exists() && !dir.mkdirs()) return null;
+            String safe = (label == null ? "" : label).replaceAll("[^A-Za-z0-9 _-]", "").trim();
+            if (safe.isEmpty()) safe = "checkpoint";
+            if (safe.length() > 40) safe = safe.substring(0, 40);
+            String file = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + "__" + safe + ".ser";
+            java.nio.file.Files.copy(mainSaveFile(game).toPath(), new File(dir, file).toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return file;
+        } catch (IOException | RuntimeException e) {
+            GameLog.error("Could not save the checkpoint: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** Checkpoint file names, newest first. */
+    public static java.util.List<String> listCheckpoints(GameOfThrones game) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (game == null) return out;
+        File[] files = checkpointDir(game).listFiles((d, n) -> n.endsWith(".ser"));
+        if (files == null) return out;
+        for (File f : files) out.add(f.getName());
+        out.sort(java.util.Comparator.reverseOrder());
+        return out;
+    }
+
+    /** "20261214-153000__Mid game.ser" -> "Mid game (2026-12-14 15:30)". */
+    public static String checkpointTitle(String fileName) {
+        try {
+            String stamp = fileName.substring(0, 15);
+            String label = fileName.substring(17, fileName.length() - 4);
+            return label + "  (" + stamp.substring(0, 4) + "-" + stamp.substring(4, 6) + "-" + stamp.substring(6, 8)
+                + " " + stamp.substring(9, 11) + ":" + stamp.substring(11, 13) + ")";
+        } catch (RuntimeException e) {
+            return fileName;
+        }
+    }
+
+    /** Replaces the game's save with the checkpoint and loads it. Returns null (nothing changed) if it cannot be read. */
+    public static synchronized GameOfThrones restoreCheckpoint(GameOfThrones game, String fileName) {
+        if (game == null || fileName == null || fileName.contains("/") || fileName.contains("\\") || fileName.contains("..")) return null;
+        File cp = new File(checkpointDir(game), fileName);
+        if (!cp.exists()) return null;
+        GameOfThrones loaded = readGameFile(cp);
+        if (loaded == null) return null;
+        try {
+            File target = mainSaveFile(game);
+            java.nio.file.Files.copy(cp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return loaded;
+        } catch (IOException | RuntimeException e) {
+            GameLog.error("Could not restore the checkpoint: " + e.getMessage());
+            return null;
+        }
+    }
+
     /** Reads one serialized game; null if the file cannot be read. */
     private static GameOfThrones readGameFile(File gameFile) {
         try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(gameFile))) {
@@ -468,7 +539,7 @@ public class GameFileUtility {
                 syncLobbyEntry(game);
             }
 
-            long now = System.currentTimeMillis();
+            long now = com.yourname.got.logic.util.GameClock.nowFor(game); // a frozen game does not age
             long startTime = game.getGameTime().startTime;
             long daysElapsed = (now - startTime) / (1000 * 60 * 60 * 24);
 

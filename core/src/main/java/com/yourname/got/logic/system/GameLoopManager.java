@@ -100,6 +100,8 @@ public class GameLoopManager extends Thread {
 
     /** One game tick. Always runs on a single thread (see class comment). */
     private void tick() {
+        // A frozen game does nothing at all: the clock does not move, so there is nothing to advance.
+        if (com.yourname.got.logic.util.GameClock.isFrozen()) return;
         try {
             GameUpdater.updateGlobalState(game);
 
@@ -111,6 +113,10 @@ public class GameLoopManager extends Thread {
             });
 
             tickBots();
+
+            java.util.Set<Integer> present = new java.util.HashSet<>();
+            userList.forEach(user -> present.add(user.getId()));
+            AfkAutopilot.tick(game, present);
 
             if (game.getBazar() != null) {
                 // Expired deals used to be noticed only when somebody opened the market panel.

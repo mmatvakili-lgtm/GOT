@@ -354,6 +354,25 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         topRightButtons.add(hamburgerBtn).size(btnSize).padLeft(6);
         stage.addActor(topRightButtons);
 
+        // Time-freeze indicator and the F9 shortcut (freeze / resume the whole game at any moment).
+        frozenBanner = new Label("TIME FROZEN  -  F9 to resume", skin);
+        frozenBanner.setColor(new Color(0.55f, 0.85f, 1f, 1f));
+        frozenBanner.setFontScale(0.9f);
+        frozenBanner.setPosition(stage.getWidth() / 2f - 190f, stage.getHeight() - 36f);
+        frozenBanner.setTouchable(Touchable.disabled);
+        frozenBanner.setVisible(false);
+        stage.addActor(frozenBanner);
+        stage.addListener(new InputListener() {
+            @Override
+            public boolean keyDown(InputEvent event, int keycode) {
+                if (keycode == com.badlogic.gdx.Input.Keys.F9) {
+                    toggleFreeze();
+                    return true;
+                }
+                return false;
+            }
+        });
+
         Texture overlayTex = new Texture(Gdx.files.internal("icon/icons_overlay.png"));
         Image overlay = new Image(new TextureRegionDrawable(new TextureRegion(overlayTex)));
         overlay.setPosition(stage.getWidth() - overlay.getWidth() - 1,
@@ -3620,9 +3639,93 @@ private void addPortIconsToStage() {
         Texture t = new Texture(p); p.dispose(); return t;
     }
 
+    private Label frozenBanner;
+
+    private void toggleFreeze() {
+        Result r = mediator.toggleTimeFreeze();
+        if (r.isSuccess()) addSystem(r.getMessage()); else addError(r.getMessage());
+        updateFrozenBanner();
+    }
+
+    private void updateFrozenBanner() {
+        if (frozenBanner != null) frozenBanner.setVisible(mediator.isTimeFrozen());
+    }
+
+    /** Freeze / resume, and named checkpoints of the whole game that can be restored later (for presentations). */
+    private void openTimePanel() {
+        final Table content = new Table(skin);
+        content.pad(10).defaults().pad(5);
+        final Label status = new Label("", skin);
+        status.setWrap(true);
+        final TextButton freezeBtn = new TextButton("", skin);
+        final Table list = new Table(skin);
+        final TextField nameField = new TextField("", skin);
+        nameField.setMessageText("Checkpoint name (e.g. Mid game)");
+        final Runnable[] refresh = new Runnable[1];
+        refresh[0] = () -> {
+            boolean frozen = mediator.isTimeFrozen();
+            status.setText(frozen ? "Time is FROZEN. Nothing builds, produces, trains or marches until you resume."
+                : "Time is running.");
+            freezeBtn.setText(frozen ? "Resume time" : "Freeze time now");
+            list.clear();
+            java.util.List<String> cps = mediator.listCheckpoints();
+            if (cps.isEmpty()) {
+                list.add(new Label("No checkpoints yet.", skin)).left().row();
+            }
+            for (final String cp : cps) {
+                Label name = new Label(com.yourname.got.logic.login.GameFileUtility.checkpointTitle(cp), skin);
+                name.setWrap(true);
+                TextButton restore = new TextButton("Restore", skin);
+                restore.addListener(new ClickListener() {
+                    @Override public void clicked(InputEvent event, float x, float y) {
+                        Result r = mediator.restoreCheckpoint(cp);
+                        if (!r.isSuccess()) addError(r.getMessage());
+                        // on success a new game screen replaces this one
+                    }
+                });
+                list.add(name).width(430).left().padRight(10);
+                list.add(restore).width(120).height(40).row();
+            }
+            updateFrozenBanner();
+        };
+        freezeBtn.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                toggleFreeze();
+                refresh[0].run();
+            }
+        });
+        TextButton saveBtn = new TextButton("Save checkpoint (freezes time)", skin);
+        saveBtn.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                Result r = mediator.createCheckpoint(nameField.getText());
+                if (r.isSuccess()) addSystem(r.getMessage()); else addError(r.getMessage());
+                nameField.setText("");
+                refresh[0].run();
+            }
+        });
+        content.add(status).width(580).left().row();
+        content.add(freezeBtn).width(300).height(50).left().row();
+        content.add(new Label("Checkpoints", skin, "title")).left().padTop(10).row();
+        content.add(nameField).width(430).height(40).left().row();
+        content.add(saveBtn).width(380).height(46).left().row();
+        ScrollPane scroll = new ScrollPane(list, skin);
+        scroll.setFadeScrollBars(false);
+        content.add(scroll).width(590).height(180).left().row();
+        refresh[0].run();
+        openWindow("Time Control", content);
+    }
+
     private void openExtraPanel() {
         Table content = new Table(skin);
         content.pad(20).defaults().width(300).height(50).space(15);
+        TextButton timeBtn = new TextButton(mediator.isTimeFrozen() ? "Time Control (FROZEN)" : "Time Control", skin);
+        timeBtn.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                openTimePanel();
+            }
+        });
+        content.add(timeBtn).row();
         TextButton researchBtn = new TextButton("Research Tree", skin);
         researchBtn.addListener(new ChangeListener() {
             @Override
@@ -4435,6 +4538,7 @@ public void render(float delta) {
             refreshDynamicInfo();
             updateGameMusic();
             updateAtmosphere(); // آپدیت رنگ محیط
+            updateFrozenBanner();
         } catch (RuntimeException e) {
             long now = System.currentTimeMillis();
             if (now - lastRefreshErrorLog > 10000L) {

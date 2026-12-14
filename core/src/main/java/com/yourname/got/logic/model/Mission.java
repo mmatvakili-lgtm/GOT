@@ -84,7 +84,7 @@ public class Mission implements Serializable {
         this.attacker = attacker;
         this.defender = defender;
         this.troopsAttacker = troops;
-        this.startTime = LocalDateTime.now();
+        this.startTime = com.yourname.got.logic.util.GameClock.nowDateTime();
         this.durationSeconds = durationSeconds;
         this.completed = false;
         this.ambush = true;
@@ -172,12 +172,12 @@ public class Mission implements Serializable {
 
     public boolean isReadyToAttack() {
         if (startTime == null) return false;
-        return Duration.between(startTime, LocalDateTime.now()).getSeconds() >= durationSeconds;
+        return Duration.between(startTime, com.yourname.got.logic.util.GameClock.nowDateTime()).getSeconds() >= durationSeconds;
     }
 
     public void checkMissionTime() {
         if (startTime == null) return;
-        long elapsedSeconds = Duration.between(startTime, LocalDateTime.now()).getSeconds();
+        long elapsedSeconds = Duration.between(startTime, com.yourname.got.logic.util.GameClock.nowDateTime()).getSeconds();
         if (elapsedSeconds >= durationSeconds) {
             GameLog.info("DEBUG: Mission duration passed.");
         }
@@ -258,6 +258,7 @@ public class Mission implements Serializable {
 
             // 4. Finalize
             markCompleted();
+            addFinalArmyState();
             getReplayLog().add(new EventTextLog("Battle Finished."));
 
             int stars = calculateStars();
@@ -851,7 +852,7 @@ public class Mission implements Serializable {
     // ---- Extra replay detail: armies, soldiers, movement, blows. None of it may ever break a battle. ----
     private int[] armyTile = null; // where the attacking army stands in the defender's kingdom (local x, y)
 
-    private void addArmyState(String label, String structureName, long structureHealth) {
+    private com.yourname.got.logic.util.EventArmyState addArmyState(String label, String structureName, long structureHealth) {
         try {
             com.yourname.got.logic.util.EventArmyState st = new com.yourname.got.logic.util.EventArmyState(label);
             if (troopsAttacker != null) {
@@ -881,9 +882,23 @@ public class Mission implements Serializable {
             st.structureName = structureName;
             st.structureHealth = Math.max(0, structureHealth);
             getReplayLog().add(st);
+            return st;
         } catch (RuntimeException e) {
             GameLog.error("Replay detail (army state) skipped: " + e);
+            return null;
         }
+    }
+
+    /** The picture at the very end of the battle, marked with who won, so the replay's health bars end truthfully. */
+    private void addFinalArmyState() {
+        com.yourname.got.logic.util.EventArmyState st = addArmyState("Battle finished", null, 0);
+        if (st == null) return;
+        boolean attackersAlive = false;
+        if (troopsAttacker != null) {
+            for (SoldierUnit u : troopsAttacker) if (u != null && u.getCount() > 0) { attackersAlive = true; break; }
+        }
+        if (this.castleDestroyed) st.outcome = 1;
+        else if (!attackersAlive) st.outcome = 2;
     }
 
     private void addStrike(boolean byAttacker, String kind, long amount, Building target) {
@@ -1111,7 +1126,7 @@ public class Mission implements Serializable {
     public int getInitialDuration() { return durationSeconds; }
     public int getElapsedTime() {
         if (startTime == null) return 0;
-        return (int) Duration.between(startTime, LocalDateTime.now()).getSeconds();
+        return (int) Duration.between(startTime, com.yourname.got.logic.util.GameClock.nowDateTime()).getSeconds();
     }
     public int getRemainingTime() {
         return Math.max(0, durationSeconds - getElapsedTime());

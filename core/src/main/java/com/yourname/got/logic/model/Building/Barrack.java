@@ -56,7 +56,7 @@ public class Barrack extends Building implements Serializable {
         MyLinkedList<TrainingTask> queue = owner.getTrainingQueue();
         long startTime;
         if (queue.isEmpty()) {
-            startTime = System.currentTimeMillis();
+            startTime = com.yourname.got.logic.util.GameClock.now();
         } else {
             TrainingTask lastTask = queue.getTail().data;
             startTime = lastTask.getStartMillis() + lastTask.getRequireMillies();

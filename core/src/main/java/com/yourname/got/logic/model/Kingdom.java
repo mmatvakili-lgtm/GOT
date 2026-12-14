@@ -798,7 +798,7 @@ public int getTotalSoldierCapacity() {
 
     public long getLastUpkeepCheckTime() {
         if (this.lastUpkeepCheckTime == 0) {
-            this.lastUpkeepCheckTime = System.currentTimeMillis();
+            this.lastUpkeepCheckTime = com.yourname.got.logic.util.GameClock.now();
         }
         return lastUpkeepCheckTime;
     }

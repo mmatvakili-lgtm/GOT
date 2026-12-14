@@ -17,6 +17,7 @@ public final class TestWorld {
     /** @param preCreateFolders create users/user_1..8 and GAMES/game_0..9 (the game does not create them itself) */
     public static void reset(boolean preCreateFolders) throws IOException {
         Check.clear();
+        com.yourname.got.logic.util.GameClock.reset();
         deleteRecursively(new File("users"));
         deleteRecursively(new File("GAMES"));
         new File("users_index.txt").delete();

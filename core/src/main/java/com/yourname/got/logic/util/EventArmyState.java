@@ -33,6 +33,8 @@ public class EventArmyState implements VisualEvent {
     /** The gate / wall being assaulted (name null when none), with its remaining health. */
     public String structureName;
     public long structureHealth;
+    /** Only on the last picture of a battle: 0 = not known / not the end, 1 = the attackers won, 2 = the defenders won. */
+    public int outcome = 0;
     public final long timestamp = System.currentTimeMillis();
 
     public EventArmyState(String label) { this.label = label; }

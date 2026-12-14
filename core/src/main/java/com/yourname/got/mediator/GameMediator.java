@@ -739,7 +739,7 @@ public class GameMediator {
         }
 
         long gameStartTime = game.getGameTime().getStartTime();
-        long currentUserTime = System.currentTimeMillis();
+        long currentUserTime = com.yourname.got.logic.util.GameClock.now();
 
         return currentUserTime < gameStartTime;
     }
@@ -781,6 +781,7 @@ public void initiateGameSession(GameOfThrones game) {
         if (inGameUser != null) this.currentUser = inGameUser;
     }
 
+    com.yourname.got.logic.util.GameClock.activate(game); // the game's own clock (a frozen game stays frozen)
     if (isTimeCheating(game)) {
         sendMessage(" [ANTI-CHEAT] Your system time is invalid.");
         goToGameJoin();
@@ -848,6 +849,49 @@ public void initiateGameSession(GameOfThrones game) {
         loop.setDaemon(true);
         gameLoopManager = loop;
         loop.start();
+    }
+
+    // ---- time freeze and checkpoints (presentation tools) ----
+
+    public boolean isTimeFrozen() {
+        return com.yourname.got.logic.util.GameClock.isFrozen();
+    }
+
+    /** Freezes the game at this very moment, or lets it run again from exactly where it stopped. */
+    public Result toggleTimeFreeze() {
+        if (currentGame == null) return new Result(false, "No game is running.");
+        boolean wasFrozen = com.yourname.got.logic.util.GameClock.isFrozen();
+        if (wasFrozen) com.yourname.got.logic.util.GameClock.resume(currentGame);
+        else com.yourname.got.logic.util.GameClock.freeze(currentGame);
+        GameFileUtility.saveFullGameState(currentGame); // the frozen state is saved with the game
+        return new Result(true, wasFrozen ? "Time is running again." : "Time is frozen. Nothing advances until you resume.");
+    }
+
+    /** Freezes the game and keeps a named copy of this exact moment. */
+    public Result createCheckpoint(String label) {
+        if (currentGame == null) return new Result(false, "No game is running.");
+        com.yourname.got.logic.util.GameClock.freeze(currentGame); // a checkpoint is always taken frozen, so it comes back frozen
+        String file = GameFileUtility.saveCheckpoint(currentGame, label);
+        if (file == null) return new Result(false, "The checkpoint could not be saved.");
+        return new Result(true, "Checkpoint saved: " + GameFileUtility.checkpointTitle(file) + ". Time is frozen.");
+    }
+
+    public java.util.List<String> listCheckpoints() {
+        return GameFileUtility.listCheckpoints(currentGame);
+    }
+
+    /** Puts the game back to a checkpoint (frozen) and re-enters it. */
+    public Result restoreCheckpoint(String fileName) {
+        if (currentGame == null) return new Result(false, "No game is running.");
+        stopLoopManager();
+        GameOfThrones restored = GameFileUtility.restoreCheckpoint(currentGame, fileName);
+        if (restored == null) {
+            startLoopManager();
+            return new Result(false, "That checkpoint could not be loaded.");
+        }
+        GameFileUtility.syncUsersFromGame(restored);
+        initiateGameSession(restored);
+        return new Result(true, "Checkpoint restored: " + GameFileUtility.checkpointTitle(fileName) + ". Time is frozen.");
     }
 
     /** Stops the running game loop (call when the player leaves the game or logs out). */

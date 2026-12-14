@@ -20,7 +20,7 @@ public class Mine extends Building implements Serializable {
         super("Mine of " + resourceType, 1, 100, 60, 45);
         this.resourceType = resourceType.toUpperCase();
         this.owner = owner;
-        this.lastUpdateTime = System.currentTimeMillis();
+        this.lastUpdateTime = com.yourname.got.logic.util.GameClock.now();
     }
 
     public int produceAmount(int gameSpeed) {
@@ -29,7 +29,7 @@ public class Mine extends Building implements Serializable {
         }
 
         if (!this.isActiveBuilding()) {
-            lastUpdateTime = System.currentTimeMillis();
+            lastUpdateTime = com.yourname.got.logic.util.GameClock.now();
             return 0;
         }
 
@@ -37,7 +37,7 @@ public class Mine extends Building implements Serializable {
             lastUpdateTime = constructionCompleteTime;
         }
 
-        long now = System.currentTimeMillis();
+        long now = com.yourname.got.logic.util.GameClock.now();
         long secondsPassed = (now - lastUpdateTime) / 1000;
         if (secondsPassed <= 0) return 0;
 
@@ -67,7 +67,7 @@ public class Mine extends Building implements Serializable {
     @Override
     public void completeConstruction() {
         super.completeConstruction();
-        constructionCompleteTime = System.currentTimeMillis();
+        constructionCompleteTime = com.yourname.got.logic.util.GameClock.now();
         lastUpdateTime = constructionCompleteTime;
     }
 

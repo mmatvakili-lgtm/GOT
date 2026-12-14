@@ -45,6 +45,14 @@ public class GameOfThrones implements Serializable {
     private boolean isFinished = false;
     /** The last game day a seasonal event was rolled for (see SeasonalEvents). Old saves start at 0. */
     private int lastEventDay = 0;
+    // Game clock (see GameClock): total time the game has been frozen, and the moment it is frozen at (null = running).
+    // Null/0 in old saves, which then behave exactly as before.
+    private Long clockOffset;
+    private Long clockFrozenAt;
+    // When each human player was last seen playing (game-clock millis) and the last game day the autopilot acted for
+    // them (see AfkAutopilot). Created on demand so old saves keep loading.
+    private java.util.HashMap<Integer, Long> lastSeen;
+    private java.util.HashMap<Integer, Integer> afkLastDay;
     MyLinkedList<PlayerState> playerStates;
     public String REPLAYS_FOLDER_PATH;
 
@@ -493,7 +501,8 @@ public class GameOfThrones implements Serializable {
     public void startGame() {
 
         this.gameReady = true;
-        long now = System.currentTimeMillis();
+        com.yourname.got.logic.util.GameClock.activate(this);
+        long now = com.yourname.got.logic.util.GameClock.now();
         gameTime.setStartTime(now);
         whiteWalkerManager = new WhiteWalkerManager(this);
 
@@ -615,7 +624,7 @@ public class GameOfThrones implements Serializable {
                 continue;
             }
 
-            long elapsedMillis = System.currentTimeMillis() - currentUser.getLastVisit();
+            long elapsedMillis = com.yourname.got.logic.util.GameClock.now() - currentUser.getLastVisit();
             long daysElapsed = elapsedMillis / (1000 * 60 * 60 * 24);
 
             if (daysElapsed < 25) {
@@ -756,7 +765,7 @@ public class GameOfThrones implements Serializable {
         GameLog.info("--- Finished checking missions ---");
     }
     public  void setAlert() {
-        long now = System.currentTimeMillis();
+        long now = com.yourname.got.logic.util.GameClock.now();
         long elapsedMillis = now - gameTime.startTime;
 
         long elapsedSeconds = elapsedMillis / 1000;
@@ -959,6 +968,34 @@ public class GameOfThrones implements Serializable {
     }
 
 
+
+    public long getClockOffset() { return clockOffset == null ? 0L : clockOffset; }
+    public Long getClockFrozenAt() { return clockFrozenAt; }
+    public void setClockState(long offset, Long frozenAt) { this.clockOffset = offset; this.clockFrozenAt = frozenAt; }
+
+    /** Records that this player is playing right now. */
+    public void markPresent(int userId) {
+        if (lastSeen == null) lastSeen = new java.util.HashMap<>();
+        lastSeen.put(userId, com.yourname.got.logic.util.GameClock.now());
+    }
+
+    /** Game-clock millis of the player's last appearance (first call for an unknown player counts as "now"). */
+    public long lastSeenOf(int userId) {
+        if (lastSeen == null) lastSeen = new java.util.HashMap<>();
+        Long v = lastSeen.get(userId);
+        if (v == null) { v = com.yourname.got.logic.util.GameClock.now(); lastSeen.put(userId, v); }
+        return v;
+    }
+
+    public int getAfkLastDay(int userId) {
+        Integer d = afkLastDay == null ? null : afkLastDay.get(userId);
+        return d == null ? 0 : d;
+    }
+
+    public void setAfkLastDay(int userId, int day) {
+        if (afkLastDay == null) afkLastDay = new java.util.HashMap<>();
+        afkLastDay.put(userId, day);
+    }
 
     public void postLoadUpdate() {
         if (this.gameTime != null && this.gameTime.gameSpeed <= 0) {
