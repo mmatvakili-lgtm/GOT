@@ -13,10 +13,10 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 
-/** A long training queue gives one "started" message and one summary, not one message per soldier. */
+/** A long training queue gives one summary, not one message per soldier. */
 class TrainingNoticeTest {
     @Test
-    void queueOfFiveGivesTwoMessages() throws Exception {
+    void queueOfFiveGivesOneSummary() throws Exception {
         TestWorld.reset(true);
         GameUser u1 = new GameUser("alice", "1234", 1), u2 = new GameUser("bob", "1234", 2);
         GameOfThrones g = new GameOfThrones("notice", 1, u1);
@@ -42,7 +42,7 @@ class TrainingNoticeTest {
             for (String m : out) { messages++; if (m.contains("Training finished") || m.contains("training completed")) summary = m; }
         }
         Check.that(k.getTrainingQueue().isEmpty(), "the whole queue was trained");
-        Check.that(messages == 2, "one start message + one summary, got " + messages);
+        Check.that(messages == 1, "exactly one summary message, got " + messages);
         Check.that(summary != null && summary.contains("5 INFANTRY"), "the summary counts them: " + summary);
         Check.assertAll();
     }
