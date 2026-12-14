@@ -4115,23 +4115,36 @@ private void renderTilesAndUpdate() {
 
         return row;
     }
-    public void addMessage(String msg) {
-        messageLog.addFirst("MESSAGE::" + msg);
+    private String lastLogBase = null;
+    private int lastLogCount = 0;
+
+    /** Adds a line to the message log; the same line twice in a row becomes one line with a counter ("... (x3)"). */
+    private void pushLog(String type, String msg) {
+        String base = type + "::" + msg;
+        if (base.equals(lastLogBase) && !messageLog.isEmpty()) {
+            lastLogCount++;
+            messageLog.set(0, base + "  (x" + lastLogCount + ")");
+        } else {
+            lastLogBase = base;
+            lastLogCount = 1;
+            messageLog.addFirst(base);
+        }
         refreshMessages();
     }
+
+    public void addMessage(String msg) {
+        pushLog("MESSAGE", msg);
+    }
     public void addNotif(String msg) {
-        messageLog.addFirst("NOTIF::" + msg);
-        refreshMessages();
+        pushLog("NOTIF", msg);
     }
 
     public void addSystem(String msg) {
-        messageLog.addFirst("SYSTEM::" + msg);
-        refreshMessages();
+        pushLog("SYSTEM", msg);
     }
 
     public void addError(String msg) {
-        messageLog.addFirst("ERROR::" + msg);
-        refreshMessages();
+        pushLog("ERROR", msg);
         Toast.show(stage, skin, msg, UiTheme.BAD);
     }
 
