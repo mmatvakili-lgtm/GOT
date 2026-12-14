@@ -2652,7 +2652,7 @@ public void initiateGameSession(GameOfThrones game) {
         if (postOffice != null) {
             for (Notice notice : postOffice) {
                 if (notice.receiver == null || notice.receiver.getId() == currentUser.getId()) {
-                    if (LocalDateTime.now().isAfter(notice.sendTime.plusSeconds(notice.durationSeconds))) {
+                    if (com.yourname.got.logic.util.GameClock.nowDateTime().isAfter(notice.sendTime.plusSeconds(notice.durationSeconds))) {
                         // FIX #2: Added 'notice.receiver' to the constructor call.
                         allNotices.add(new NoticeInfo(
                             notice.letterNumber,
