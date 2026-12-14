@@ -68,6 +68,14 @@ public class Barrack extends Building implements Serializable {
         return true;
     }
 
+    // Notifications are grouped: a long queue gives ONE "started" message and ONE summary, not one message per soldier.
+    // (Transient: only the notification bookkeeping, never saved.)
+    private transient boolean batchRunning;
+    private transient java.util.Map<com.yourname.got.logic.enums.SoldierType, Integer> doneByType;
+    private transient int refusedCount;
+    private transient long firstPendingMillis;
+    private static final long SUMMARY_EVERY_MILLIS = 15_000L; // a very long queue still reports every 15 seconds
+
     public MyLinkedList<String> updateTrainingQueue() {
         MyLinkedList<String> messages = new MyLinkedList<>();
         MyLinkedList<TrainingTask> queue = owner.getTrainingQueue();
@@ -76,20 +84,57 @@ public class Barrack extends Building implements Serializable {
             TrainingTask task = queue.getHead().data;
             if (!task.isStarted()) {
                 task.start();
-                // به جای چاپ، پیام را به لیست اضافه می‌کنیم
-                messages.add("SYSTEM::Training for " + task.getType() + " has started.");
+                if (!batchRunning) {
+                    batchRunning = true;
+                    messages.add("SYSTEM::Training for " + task.getType() + " has started.");
+                }
             }
 
             if (task.isCompleted()) {
                 Result result = task.finishTraining();
-                // پیام بازگشتی از finishTraining را به لیست اضافه می‌کنیم
-                messages.add(result.getMessage());
+                if (doneByType == null) doneByType = new java.util.EnumMap<>(com.yourname.got.logic.enums.SoldierType.class);
+                if (firstPendingMillis == 0L) firstPendingMillis = com.yourname.got.logic.util.GameClock.now();
+                if (result.isSuccess()) doneByType.merge(task.getType(), 1, Integer::sum);
+                else refusedCount++;
 
-                // وظیفه را فقط در صورت موفقیت (پیدا کردن کمپ) حذف نکنید، بلکه همیشه حذف کنید
+                // Always remove the finished task (a refused one was refunded by finishTraining).
                 queue.remove(task);
             }
         }
+
+        boolean queueEmpty = queue == null || queue.isEmpty();
+        boolean due = firstPendingMillis != 0L
+            && com.yourname.got.logic.util.GameClock.now() - firstPendingMillis >= SUMMARY_EVERY_MILLIS;
+        if ((queueEmpty || due) && (firstPendingMillis != 0L)) {
+            messages.add(trainingSummary());
+            doneByType = null;
+            refusedCount = 0;
+            firstPendingMillis = 0L;
+        }
+        if (queueEmpty) batchRunning = false;
         return messages;
+    }
+
+    private String trainingSummary() {
+        int total = 0;
+        StringBuilder sb = new StringBuilder();
+        if (doneByType != null) {
+            for (java.util.Map.Entry<com.yourname.got.logic.enums.SoldierType, Integer> e : doneByType.entrySet()) {
+                total += e.getValue();
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(e.getValue()).append(' ').append(e.getKey());
+            }
+        }
+        if (refusedCount > 0 && total == 0) {
+            return "ERROR: " + refusedCount + " soldier(s) finished training but there is no free camp space. Resources were refunded.";
+        }
+        String text = (total == 1)
+            ? "SUCCESS: " + sb + " training completed and deployed."
+            : "SUCCESS: Training finished - " + sb + " deployed.";
+        if (refusedCount > 0) {
+            text += " " + refusedCount + " more could not be housed (no free camp space) and were refunded.";
+        }
+        return text;
     }
 
     public void printTrainingQueueStatus() {
