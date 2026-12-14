@@ -44,7 +44,7 @@ public class Notice  implements Serializable{
 
     public String getSenderUsername() {
 
-        return (sender != null) ? sender.getUsername() : "سیستم بازی";
+        return (sender != null) ? sender.getUsername() : "Game System";
     }
     public String getReceiverUsername() {
         return (receiver != null) ? receiver.getUsername() : "All Kingdoms";

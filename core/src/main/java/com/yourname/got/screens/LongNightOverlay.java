@@ -52,8 +52,8 @@ public class LongNightOverlay extends Group {
         Table banner = new Table(skin);
         banner.setTouchable(Touchable.disabled);
         banner.setBackground(skin.newDrawable("white", new Color(0.05f, 0.09f, 0.16f, 0.92f)));
-        Label title = new Label(finalWave ? "THE LONG NIGHT HAS COME" : "THE DEAD ARE MARCHING", skin, "title");
-        title.setFontScale(0.85f);
+        Label title = new Label(finalWave ? "THE LONG NIGHT HAS COME" : "THE DEAD ARE MARCHING", skin);
+        title.setFontScale(1.1f);
         title.setColor(finalWave ? new Color(0.75f, 0.9f, 1f, 1f) : new Color(0.6f, 0.82f, 1f, 1f));
         Label list = new Label(enemies, skin);
         list.setWrap(true);

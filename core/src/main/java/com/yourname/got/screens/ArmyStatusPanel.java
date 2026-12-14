@@ -11,6 +11,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
+
 /**
  * The two armies of a battle replay, unit by unit: soldiers left, losses since the last picture and a health bar
  * (full = the health the unit had when it was first seen). Rebuilt from every EventArmyState.
@@ -49,10 +52,16 @@ public class ArmyStatusPanel extends Table {
         add(round).left().padBottom(4f).row();
 
         if (state.heroName != null) {
-            Label hero = new Label("Hero " + state.heroName + "  HP " + state.heroHealth, skin);
-            hero.setFontScale(0.7f);
+            Table heroRow = new Table();
+            Drawable portrait = HeroArt.forHeroName(state.heroName);
+            if (portrait != null) {
+                heroRow.add(new Image(portrait)).size(42f).padRight(8f);
+            }
+            Label hero = new Label("Hero: " + state.heroName + "\nHP: " + state.heroHealth, skin);
+            hero.setFontScale(0.72f);
             hero.setColor(Color.GOLD);
-            add(hero).left().row();
+            heroRow.add(hero).left();
+            add(heroRow).left().padBottom(4f).row();
         }
         section("ATTACKERS (front row first)", Color.ORANGE, "A", state.attackers);
         if (state.structureName != null) {
@@ -76,7 +85,7 @@ public class ArmyStatusPanel extends Table {
             add(none).left().row();
             return;
         }
-        ProgressBar.ProgressBarStyle barStyle = skin.get("default-horizontal", ProgressBar.ProgressBarStyle.class);
+//        ProgressBar.ProgressBarStyle barStyle = skin.get("default-horizontal", ProgressBar.ProgressBarStyle.class);
         for (EventArmyState.Unit u : units) {
             String key = side + u.type;
             long max = maxHealth.merge(key, u.health, Math::max);
@@ -84,15 +93,23 @@ public class ArmyStatusPanel extends Table {
             Integer before = lastCount.put(key, u.count);
             int lost = (before == null) ? 0 : Math.max(0, before - u.count);
 
+            Color unitColor = lost > 0 ? Color.SALMON : colorOf(u.type);
+            ProgressBar.ProgressBarStyle unitBarStyle = new ProgressBar.ProgressBarStyle();
+            unitBarStyle.background = skin.newDrawable("white", new Color(0.14f, 0.15f, 0.19f, 1f));
+            unitBarStyle.background.setMinHeight(8f);
+            unitBarStyle.knobBefore = skin.newDrawable("white", unitColor);
+            unitBarStyle.knobBefore.setMinHeight(8f);
+
             Table row = new Table();
             Label name = new Label(u.type + "  x" + u.count + (lost > 0 ? "  (-" + lost + ")" : ""), skin);
-            name.setFontScale(0.65f);
-            name.setColor(lost > 0 ? Color.SALMON : colorOf(u.type));
-            row.add(name).left().row();
-            ProgressBar bar = new ProgressBar(0, Math.max(1, max), 1, false, barStyle);
+            name.setFontScale(0.68f);
+            name.setColor(unitColor);
+            row.add(name).left().padBottom(2f).row();
+
+            ProgressBar bar = new ProgressBar(0, Math.max(1, max), 1, false, unitBarStyle);
             bar.setValue(u.health);
-            row.add(bar).width(250f).height(10f).left();
-            add(row).left().padBottom(3f).row();
+            row.add(bar).width(320f).height(8f).left();
+            add(row).left().padBottom(6f).row();
         }
     }
 

@@ -10,6 +10,10 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.yourname.got.logic.WhiteWalker.AssaultReport;
 
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
+import com.badlogic.gdx.utils.Scaling;
+
 /** The battle report after the dead have attacked: who came, who fell, what it cost, and how it ended. */
 public class WhiteWalkerReportPanel extends Table {
     private static final Color ICE = new Color(0.62f, 0.82f, 1f, 1f);
@@ -35,10 +39,25 @@ public class WhiteWalkerReportPanel extends Table {
             color = ICE;
         }
 
-        Label title = new Label(headline, skin, "title");
-        title.setFontScale(1.1f);
+        Drawable bannerArt = HeroArt.whiteWalkerBanner();
+        if (bannerArt != null) {
+            Image bannerImg = new Image(bannerArt);
+            bannerImg.setScaling(Scaling.fit);
+            add(bannerImg).width(560f).height(210f).padBottom(10f).row();
+        }
+
+        Table headerRow = new Table();
+        Drawable heroPortrait = HeroArt.forKingdom(r.kingdom);
+        if (heroPortrait != null) {
+            Image portraitImg = new Image(heroPortrait);
+            portraitImg.setScaling(Scaling.fit);
+            headerRow.add(portraitImg).size(56f).padRight(12f);
+        }
+        Label title = new Label(headline, skin);
+        title.setFontScale(1.25f);
         title.setColor(color);
-        add(title).padBottom(6f).row();
+        headerRow.add(title).center();
+        add(headerRow).padBottom(6f).row();
         Label where = new Label((r.finalWave ? "Final wave" : "Day " + r.day) + "  -  " + r.kingdom.replace('_', ' '), skin);
         where.setFontScale(0.75f);
         where.setColor(Color.LIGHT_GRAY);

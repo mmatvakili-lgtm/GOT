@@ -76,4 +76,37 @@ public final class UserSettings {
     private static float clamp(float v) {
         return Float.isNaN(v) ? 0f : Math.max(0f, Math.min(1f, v));
     }
+
+    private static final String PROLOGUE_FILE = "prologue_seen.properties";
+
+    public static synchronized boolean hasSeenPrologue(String key) {
+        if (key == null || key.isEmpty()) return false;
+        File f = new File(PROLOGUE_FILE);
+        if (!f.exists()) return false;
+        Properties p = new Properties();
+        try (FileInputStream in = new FileInputStream(f)) {
+            p.load(in);
+            return "1".equals(p.getProperty(key));
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    public static synchronized void markPrologueSeen(String key) {
+        if (key == null || key.isEmpty()) return;
+        Properties p = new Properties();
+        File target = new File(PROLOGUE_FILE);
+        if (target.exists()) {
+            try (FileInputStream in = new FileInputStream(target)) { p.load(in); } catch (IOException ignored) {}
+        }
+        p.setProperty(key, "1");
+        File tmp = new File(PROLOGUE_FILE + ".tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            p.store(out, "Prologues already watched");
+        } catch (IOException e) {
+            GameLog.error("Could not save prologue state: " + e);
+            return;
+        }
+        SafeFiles.replaceQuietly(tmp, target);
+    }
 }

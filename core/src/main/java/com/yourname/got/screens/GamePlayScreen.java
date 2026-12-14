@@ -139,6 +139,8 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
     private Building currentSelectedBuilding = null; // ساختمان انتخاب شده فعلی
     // ...
 
+    private boolean defeatPanelOpened = false;
+
     public GamePlayScreen(GoTGame game, GameMediator mediator, GameUser user, GameOfThrones gameData) {
         this.game = game;
         this.mediator = mediator;
@@ -1047,10 +1049,17 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         });
     }
     private void showToastNotification(String message) {
+
+        Actor oldToast = stage.getRoot().findActor("toastNotif");
+        if (oldToast != null) oldToast.remove();
+
         // 1. ساخت ظاهر پنجره اعلان
         game.getSoundManager().playSound("notification", 0.4f); // ولوم ۴۰٪
 
         Table toastTable = new Table(skin);
+
+        toastTable.setName("toastNotif");
+        toastTable.setTouchable(Touchable.disabled);
         // *** تغییر ۱: تغییر رنگ پس‌زمینه به قرمز نیمه‌شفاف ***
         toastTable.setBackground(skin.newDrawable("white", new Color(0.8f, 0.1f, 0.1f, 0.9f)));
         toastTable.pad(25); // افزایش padding برای ظاهر بهتر
@@ -1193,6 +1202,11 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         panel.button("Cancel", false);
         panel.show(stage);
     }
+    /** Soldier icons exist per generic type (INFANTRY, ARCHER, ...), not per kingdom-specific display name. */
+    private Actor createSoldierIcon(SoldierType type) {
+        return new Image(GameFileUtility.getBuildingTexture(type.name(), 0));
+    }
+
     private Actor createPlaceholder(String name , int level) {
         Image placeholder = new Image(GameFileUtility.getBuildingTexture(name,level-1));
         return placeholder;
@@ -1271,8 +1285,8 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         content.setBackground(skin.newDrawable("white", new Color(0.6f, 0.6f, 0.6f, 1f)));
 
         String infoText = String.format(
-            "Building: %s\nLevel: %d -> %d\nUpgrade Time: %d turns\n\nCost to Upgrade:\n%s",
-            upgradeData.name, upgradeData.currentLevel, upgradeData.nextLevel, upgradeData.time, upgradeData.costString
+            "Building: %s\nLevel: %d -> %d\nUpgrade Time: %s\n\nCost to Upgrade:\n%s",
+            upgradeData.name, upgradeData.currentLevel, upgradeData.nextLevel, mediator.formatWorkDuration(upgradeData.time), upgradeData.costString
         );
         Label infoLabel = new Label(infoText, skin);
         infoLabel.setAlignment(Align.left);
@@ -1343,8 +1357,8 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         content.setBackground(skin.newDrawable("white", new Color(0.6f, 0.6f, 0.6f, 1f)));
 
         String infoText = String.format(
-            "Building: %s \nLevel %d\nRepair Time: %d turns\n\nCost to Repair:\n%s",
-            repairData.name, repairData.level, repairData.time, repairData.costString
+            "Building: %s \nLevel %d\nRepair Time: %s\n\nCost to Repair:\n%s",
+            repairData.name, repairData.level, mediator.formatWorkDuration(repairData.time), repairData.costString
         );
         Label infoLabel = new Label(infoText, skin);
         infoLabel.setAlignment(Align.left);
@@ -1509,7 +1523,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         content.pad(20).defaults().width(300).height(50).space(15);
 
         // دکمه برای نمایش ماموریت‌های در حال انجام
-        TextButton missionsBtn = new TextButton("وضعیت حملات (Ongoing Missions)", skin);
+        TextButton missionsBtn = new TextButton("Ongoing Missions", skin);
         missionsBtn.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -1519,7 +1533,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         });
 
         // دکمه برای نمایش تاریخچه نبردهای گذشته
-        TextButton battleHistoryBtn = new TextButton("تاریخچه نبردها (Battle History)", skin);
+        TextButton battleHistoryBtn = new TextButton("Battle History", skin);
         battleHistoryBtn.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -1808,7 +1822,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
             for (GameMediator.AttackReadySoldierInfo s : available) {
                 Table row = new Table(skin);
                 row.pad(5);
-                row.add(createPlaceholder(s.displayName, 1)).size(48).padRight(10);
+                row.add(createSoldierIcon(s.type)).size(48).padRight(10);
                 row.add(new Label(s.displayName + " (Av: " + s.availableCount + ")", skin)).left().expandX().fillX();
 
                 TextField qty = new TextField("0", skin);
@@ -2236,7 +2250,7 @@ private Table buildMapView(Tile[][] mapGrid, boolean isBlurry) {
             row.pad(8);
 
             row.add(new Label("#" + (i + 1), skin)).width(36).center();
-            row.add(createPlaceholder(name, 1)).size(36).padRight(8);
+            row.add(createSoldierIcon(t)).size(36).padRight(8);
             row.add(new Label(name + "  x" + count, skin)).left().expandX().fillX();
 
             TextButton up = new TextButton("↑", skin);
@@ -2415,11 +2429,11 @@ private void openBattleHistoryPanel() {
         Label h4 = new Label("Resources (Loot/Lost)", skin); h4.setColor(Color.CYAN);
         Label h5 = new Label("Action", skin); h5.setColor(Color.CYAN);
 
-        header.add(h1).width(80);
-        header.add(h2).width(150);
-        header.add(h3).width(100);
-        header.add(h4).width(300); // فضای زیاد برای منابع
-        header.add(h5).width(100);
+        header.add(h1).width(120);
+        header.add(h2).width(180);
+        header.add(h3).width(180);
+        header.add(h4).width(320); // فضای زیاد برای منابع
+        header.add(h5).width(120);
 
         listTable.add(header).growX().padBottom(5).row();
 
@@ -2440,9 +2454,12 @@ private void openBattleHistoryPanel() {
             // 3. نتیجه و ستاره
             Label resultLabel = new Label(info.resultText + " (" + info.displayStars + "★)", skin);
             if (info.resultText.toLowerCase().contains("vict") || info.resultText.toLowerCase().contains("defens")) {
-                resultLabel.setColor(Color.GREEN);
+//                resultLabel.setColor(Color.GREEN);
+                resultLabel.setColor(new Color(0.35f, 0.95f, 0.45f, 1f));
+
             } else {
-                resultLabel.setColor(Color.FIREBRICK);
+//                resultLabel.setColor(Color.FIREBRICK);
+                resultLabel.setColor(new Color(1f, 0.42f, 0.38f, 1f));
             }
 
             // 4. منابع (استفاده از متد گرافیکی)
@@ -2462,11 +2479,11 @@ private void openBattleHistoryPanel() {
                 });
             }
 
-            row.add(typeLabel).width(80);
-            row.add(nameLabel).width(150);
-            row.add(resultLabel).width(100);
-            row.add(lootTable).width(300);
-            row.add(replayButton).width(100);
+            row.add(typeLabel).width(120);
+            row.add(nameLabel).width(180);
+            row.add(resultLabel).width(180);
+            row.add(lootTable).width(320);
+            row.add(replayButton).width(120);
 
             listTable.add(row).growX().padBottom(2).row();
         }
@@ -3205,15 +3222,15 @@ private void openBattleHistoryPanel() {
                 }
             }
         }
-        // 2. غیرفعال کردن دکمه‌های بالا-راست (منو، نقشه، پیام‌ها)
-        if (this.topRightButtons != null) {
-            this.topRightButtons.setTouchable(Touchable.disabled);
-            for (Actor child : this.topRightButtons.getChildren()) {
-                if (child instanceof Button) {
-                    ((Button) child).setDisabled(true);
-                }
-            }
-        }
+//        // 2. غیرفعال کردن دکمه‌های بالا-راست (منو، نقشه، پیام‌ها)
+//        if (this.topRightButtons != null) {
+//            this.topRightButtons.setTouchable(Touchable.disabled);
+//            for (Actor child : this.topRightButtons.getChildren()) {
+//                if (child instanceof Button) {
+//                    ((Button) child).setDisabled(true);
+//                }
+//            }
+//        }
         // 3. غیرفعال کردن کلیک روی نقشه بازی
         if (this.gridTable != null) {
             this.gridTable.setTouchable(Touchable.disabled);
@@ -3222,6 +3239,9 @@ private void openBattleHistoryPanel() {
         addSystem("You are now in observation mode. All controls are disabled.");
     }
     public void showDefeatPanel() {
+        if (defeatPanelOpened) return;
+        defeatPanelOpened = true;
+
         game.getMusicManager().playMusic("music_defeat"); // <-- این خط را اضافه کنید
 
         // مرحله ۱: بلافاصله و قبل از هرچیز، بازیکن را به حالت تماشاچی ببر
@@ -3241,7 +3261,9 @@ private void openBattleHistoryPanel() {
         Table content = new Table(skin);
         content.pad(25);
 
-        Label titleLabel = new Label("YOU HAVE BEEN DEFEATED", skin, "title");
+        Label titleLabel = new Label("YOU HAVE BEEN DEFEATED", skin);
+        titleLabel.setFontScale(1.45f);
+        titleLabel.setColor(Color.FIREBRICK);
         titleLabel.setColor(Color.FIREBRICK);
 
         Label messageLabel = new Label(
@@ -4089,6 +4111,8 @@ private void renderTilesAndUpdate() {
         stage.addActor(change);
     }
 
+    private String lastHousingText = null;
+
     private void refreshDynamicInfo() {
         lblUsername.setText("< " + safeUsername() + " >");
         lblKingdom.setText("Lord of " + safeKingdomName());
@@ -4110,9 +4134,13 @@ private void renderTilesAndUpdate() {
             }
             lblHero.setText("Hero: " + mediator.getCurrentGameUser().getKingdom().getHero().getStatusText());
             lblTotalSoldiers.setText(mediator.getTotalSoldierInfo());
-            lblHousing.setText(mediator.getArmyHousingInfo());
-            lblHousing.pack();
-            lblHousing.setPosition(24f, stage.getHeight() - 548f - lblHousing.getHeight() / 2f);
+            String housing = mediator.getArmyHousingInfo();
+            if (!java.util.Objects.equals(housing, lastHousingText)) { // re-layout only when the text really changed
+                lastHousingText = housing;
+                lblHousing.setText(housing);
+                lblHousing.pack();
+                lblHousing.setPosition(24f, stage.getHeight() - 548f - lblHousing.getHeight() / 2f);
+            }
         }
 
         if (lblWallStatus != null) {
@@ -4508,6 +4536,8 @@ public void render(float delta) {
     public void dispose() {
         // پاکسازی استیج و اسکین
         if (stage != null) stage.dispose();
+        // a following in-game screen may already hold icons from the shared cache, so only clear it when leaving the game
+        if (!(game.getScreen() instanceof GamePlayScreen)) GameFileUtility.disposeTextureCache();
         if (skin != null) skin.dispose();
         if (background != null) background.dispose();
 

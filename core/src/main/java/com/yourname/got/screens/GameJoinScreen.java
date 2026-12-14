@@ -41,6 +41,10 @@ public class GameJoinScreen implements Screen, GameMessageListener {
     private Label errorLabel;
     private ButtonGroup<TextButton> gameButtonGroup;
     private Timer.Task refreshTask;
+
+    private Timer.Task pendingRefreshTask;
+    private boolean screenActive = false;
+
     private Window activeSettingsWindow;
     // One colour for the lobby players panel. It used to be created with alpha 0.5 and re-set to a
     // different colour (alpha 0.85) on every refresh, so the lobby background visibly changed.
@@ -369,9 +373,12 @@ public class GameJoinScreen implements Screen, GameMessageListener {
     }
 
     private void scheduleRefreshAndModeUpdate() {
-        Timer.schedule(new Timer.Task() {
+        if (!screenActive) return;
+        if (pendingRefreshTask != null) pendingRefreshTask.cancel();
+        pendingRefreshTask = Timer.schedule(new Timer.Task() {
             @Override
             public void run() {
+                if (!screenActive) return;
                 rebuildGameListUI();
                 updateViewMode();
             }
@@ -381,6 +388,7 @@ public class GameJoinScreen implements Screen, GameMessageListener {
 // در کلاس GameJoinScreen.java، تغییر در متد updateViewMode:
 
     private void updateViewMode() {
+        if (!screenActive) return;
         errorLabel.setText("");
 
         if (currentUser.getInGame() && currentUser.getGame() != null) {
@@ -526,6 +534,7 @@ public class GameJoinScreen implements Screen, GameMessageListener {
 
     @Override
     public void show() {
+        screenActive = true;
         Gdx.input.setInputProcessor(stage);
         mediator.setMessageListener(this);
         updateViewMode();
@@ -541,12 +550,16 @@ public class GameJoinScreen implements Screen, GameMessageListener {
 
     @Override
     public void hide() {
+        screenActive = false;
+        if (pendingRefreshTask != null) { pendingRefreshTask.cancel(); pendingRefreshTask = null; }
         mediator.setMessageListener(game);
         if (refreshTask != null) refreshTask.cancel();
     }
 
     @Override
     public void dispose() {
+        screenActive = false;
+        if (pendingRefreshTask != null) { pendingRefreshTask.cancel(); pendingRefreshTask = null; }
         if (refreshTask != null) refreshTask.cancel();
         closeSettingsWindow();
         stage.dispose();

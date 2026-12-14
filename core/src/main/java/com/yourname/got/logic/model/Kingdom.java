@@ -536,7 +536,7 @@ public int getTotalSoldierCapacity() {
 
         BuildingHistoryEntry entry = new BuildingHistoryEntry(
             action,
-            "مجموعه دفاعی",
+            "Defense complex",
             complex.getGate() != null ? userMap.globalToLocal(complex.getGate().getPosition()).getX()+1 : -1,
             complex.getGate() != null ? userMap.globalToLocal(complex.getGate().getPosition()).getY()+1 : -1
         );

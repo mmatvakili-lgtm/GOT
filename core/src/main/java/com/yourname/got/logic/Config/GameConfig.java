@@ -63,7 +63,7 @@ public class GameConfig {
                 }
             }
         } catch (IOException e) {
-            throw new RuntimeException("❌ بارگذاری GlobalConfig با مشکل مواجه شد", e);
+            throw new RuntimeException("GlobalConfig failed to load", e);
         }
     }
     // در فایل GameConfig.java
@@ -239,7 +239,14 @@ public class GameConfig {
         }
     }
     public static int adjustTime(int baseTimeInMinutes, int speed) {
-        return Math.max(5, (int) Math.ceil((double) baseTimeInMinutes * 60 / speed));
+        return Math.max(1, (int) Math.ceil((double) baseTimeInMinutes * 60 / Math.max(1, speed)));
+    }
+
+    public static String formatDurationSeconds(int totalSeconds) {
+        int s = Math.max(0, totalSeconds);
+        if (s >= 3600) return (s / 3600) + "h " + ((s % 3600) / 60) + "m";
+        if (s >= 60) return (s / 60) + "m " + (s % 60) + "s";
+        return s + "s";
     }
 
     public static String formatAdjustedTimeVerbose(int baseTimeInMinutes, int speed) {

@@ -40,7 +40,7 @@ class BuildingProgressTest {
         Check.that(p >= 0f && p < 0.5f, "just started: progress is small (" + p + ")");
         Check.that(m.getWorkRemainingSeconds(1) > 0, "seconds are left (" + m.getWorkRemainingSeconds(1) + ")");
 
-        set(m, "constructionStartTime", System.currentTimeMillis() - 1_000_000L);
+        set(m, "constructionStartTime", System.currentTimeMillis() - 30L * 24 * 3600 * 1000L);
         Check.that(m.getWorkProgress(1) == 1f, "long ago: clamped to 1.0");
         Check.that(m.getWorkRemainingSeconds(1) == 0, "nothing left to wait");
 
