@@ -6,6 +6,9 @@ import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.yourname.got.logic.model.Kingdom;
 import com.yourname.got.logic.system.Tutorial;
 
@@ -14,7 +17,10 @@ public class TutorialPanel extends Table {
     private static final Color DONE = new Color(0.30f, 0.75f, 0.45f, 1f);
     private static final Color NEXT = new Color(0.98f, 0.76f, 0.25f, 1f);
 
-    public TutorialPanel(Skin skin, Kingdom kingdom) {
+    public TutorialPanel(Skin skin, Kingdom kingdom) { this(skin, kingdom, null); }
+
+    /** onShow is called with a step when the player presses its "Show me" button (null = no buttons). */
+    public TutorialPanel(Skin skin, Kingdom kingdom, final java.util.function.Consumer<Tutorial.Step> onShow) {
         UiTheme.darkBackground(skin, this);
         pad(14f);
         java.util.List<Tutorial.Step> steps = Tutorial.steps();
@@ -55,6 +61,14 @@ public class TutorialPanel extends Table {
                 text.add(how).width(540f).left().padTop(2f).row();
             }
             card.add(text).left().expandX();
+            if (onShow != null && !isDone && !s.action.isEmpty()) {
+                final Tutorial.Step step = s;
+                TextButton show = new TextButton("Show me", skin);
+                show.addListener(new ClickListener() {
+                    @Override public void clicked(InputEvent event, float x, float y) { onShow.accept(step); }
+                });
+                card.add(show).width(120f).height(40f).top().padLeft(8f);
+            }
             list.add(card).growX().padBottom(6f).row();
             number++;
         }

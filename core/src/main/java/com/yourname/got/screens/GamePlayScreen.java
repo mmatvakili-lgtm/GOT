@@ -424,6 +424,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
             }
         });
 
+        menuButtons.put("Extra", extraBtn);
         extraBtn.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -503,10 +504,12 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
     }
 
     private float menuCursorY = 0f;
+    private final java.util.Map<String, Actor> menuButtons = new java.util.HashMap<>();
 
     /** Adds a menu button whose vertical CENTRE is at centerY (in stage pixels from the top). */
     private void addMenuButtonAt(Table container, String text, Runnable onClick, float centerY, float height) {
         TextButton b = new TextButton(text, skin);
+        menuButtons.put(text, b);
         b.addListener(new ChangeListener() { @Override public void changed(ChangeEvent event, Actor actor) { onClick.run(); } });
         TextTooltip tip = UiTheme.tooltip(skin, UiTheme.menuTip(text));
         if (tip != null) b.addListener(tip);
@@ -3778,7 +3781,7 @@ private void addPortIconsToStage() {
         guideBtn.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                openWindow("Beginner's Guide", new TutorialPanel(skin, mediator.getCurrentKingdomForGuide()));
+                openWindow("Beginner's Guide", new TutorialPanel(skin, mediator.getCurrentKingdomForGuide(), step -> showTutorialStep(step)));
             }
         });
         content.add(guideBtn).row();
@@ -3793,6 +3796,49 @@ private void addPortIconsToStage() {
             content.add(diplomacyBtn).row();
         }
         openWindow("Extra", content);
+    }
+
+    /** Pulses a right-menu button in gold for a few seconds so the player sees where to press. */
+    private void highlightMenuButton(String name) {
+        final Actor b = menuButtons.get(name);
+        if (b == null) return;
+        b.clearActions();
+        final Color gold = new Color(1f, 0.85f, 0.2f, 1f);
+        b.addAction(Actions.sequence(
+            Actions.repeat(8, Actions.sequence(Actions.color(gold, 0.35f), Actions.color(Color.WHITE, 0.35f))),
+            Actions.color(Color.WHITE)));
+    }
+
+    /** The beginner's guide "Show me" button: opens the right window or points at the right button, and says what to do. */
+    private void showTutorialStep(com.yourname.got.logic.system.Tutorial.Step step) {
+        if (activeDialog != null && activeDialog.getStage() != null) { activeDialog.remove(); activeDialog = null; }
+        switch (step.action) {
+            case "newBuilding" -> {
+                addNotif("GUIDE: " + step.title + ". Find \"" + step.target + "\" in this list and press Build.");
+                highlightMenuButton("New Building");
+                openNewBuildingPanel();
+            }
+            case "overhaul" -> {
+                addNotif("GUIDE: " + step.title + ". Click your Castle on the map, then press Overhaul > Upgrade.");
+                highlightMenuButton("Overhaul");
+            }
+            case "train" -> {
+                addNotif("GUIDE: " + step.title + ". Choose a soldier type and how many.");
+                highlightMenuButton("Train Soldiers");
+                openTrainSoldiersPanel();
+            }
+            case "research" -> {
+                addNotif("GUIDE: " + step.title + ". Pick a technology and press Start.");
+                highlightMenuButton("Extra");
+                openResearchPanel();
+            }
+            case "diplomacy" -> {
+                addNotif("GUIDE: " + step.title + ". Choose a player and offer peace or an alliance.");
+                highlightMenuButton("Extra");
+                if (mediator.diplomacyEnabled()) openWindow("Diplomacy", new DiplomacyPanel(skin, mediator));
+            }
+            default -> { }
+        }
     }
 
     private void openResearchPanel() {
