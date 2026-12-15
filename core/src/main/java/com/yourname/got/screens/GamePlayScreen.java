@@ -3763,6 +3763,14 @@ private void addPortIconsToStage() {
             });
             content.add(timeBtn).row();
         }
+        TextButton reportBtn = new TextButton("Kingdom Report", skin);
+        reportBtn.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                openWindow("Kingdom Report", new KingdomReportPanel(skin, mediator));
+            }
+        });
+        content.add(reportBtn).row();
         TextButton levelsBtn = new TextButton("Soldier Levels", skin);
         levelsBtn.addListener(new ChangeListener() {
             @Override
