@@ -169,7 +169,7 @@ public final class Research {
         int speed = (k.getOwner() != null && k.getOwner().getGame() != null) ? k.getOwner().getGame().getSpeed() : 1;
         Tech t = Tech.valueOf(first.techId);
         first.requiredMillis = durationMillis(k, t, first.level, speed);
-        first.startMillis = System.currentTimeMillis();
+        first.startMillis = com.yourname.got.logic.util.GameClock.now();
     }
 
     /** Called with every kingdom update: finishes the running research and starts the next one. */
@@ -180,7 +180,7 @@ public final class Research {
         startNext(k); // e.g. after loading an old game, or when research was switched on later
         while (!state.queue.isEmpty()) {
             ResearchState.Task task = state.queue.get(0);
-            if (!task.started() || System.currentTimeMillis() - task.startMillis < task.requiredMillis) break;
+            if (!task.started() || com.yourname.got.logic.util.GameClock.now() - task.startMillis < task.requiredMillis) break;
             state.queue.remove(0);
             Tech t = Tech.valueOf(task.techId);
             state.levels.put(task.techId, Math.max(task.level, state.levelOf(t)));
@@ -198,7 +198,7 @@ public final class Research {
 
     public static long remainingMillis(ResearchState.Task task) {
         if (!task.started()) return task.requiredMillis;
-        return Math.max(0, task.requiredMillis - (System.currentTimeMillis() - task.startMillis));
+        return Math.max(0, task.requiredMillis - (com.yourname.got.logic.util.GameClock.now() - task.startMillis));
     }
 
     public static String costText(int[] c) {

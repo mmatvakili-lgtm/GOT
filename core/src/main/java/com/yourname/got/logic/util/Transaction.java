@@ -25,7 +25,7 @@ public class Transaction implements Serializable {
 
     public Transaction(GameUser user, int durationSeconds, MyLinkedList<ResourceItem> resourcesToGive, SoldierUnit soldiersToGive, MyLinkedList<ResourceItem> resourcesToTake, SoldierUnit soldiersToTake , KingdomType onlyForKingdom) {
         this.exchanger = user;
-        this.sendTime = System.currentTimeMillis();
+        this.sendTime = com.yourname.got.logic.util.GameClock.now();
         this.durationSeconds = durationSeconds;
         this.resourcesToGive = (resourcesToGive != null) ? resourcesToGive : new MyLinkedList<>();
         this.soldiersToGive = soldiersToGive;

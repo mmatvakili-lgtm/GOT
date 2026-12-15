@@ -2,7 +2,7 @@ package com.yourname.got.logic.system;
 
 import com.yourname.got.logic.Balance.BalanceConfig;
 import com.yourname.got.logic.Balance.BuildingManager;
-import com.yourname.got.logic.login.BotUser;
+import com.yourname.got.logic.login.GameUser;
 import com.yourname.got.logic.model.Building.Barrack;
 import com.yourname.got.logic.model.Building.Building;
 import com.yourname.got.logic.model.Building.Camp;
@@ -35,7 +35,7 @@ public final class BotBuilder {
     }
 
     /** Tries to start one construction. Returns a short description of what was started, or null. */
-    public static String buildOne(GameOfThrones game, BotUser bot) {
+    public static String buildOne(GameOfThrones game, GameUser bot) {
         Kingdom kingdom = bot.getKingdom();
         if (game == null || kingdom == null || kingdom.getCastle() == null || kingdom.getCastle().isDestroyed()
                 || kingdom.getOwner() == null || kingdom.getOwner().getGame() == null) return null;
@@ -60,7 +60,7 @@ public final class BotBuilder {
         }
     }
 
-    private static String economy(Kingdom kingdom, GameRulesManager rules, BotUser bot, boolean onlyFirst) {
+    private static String economy(Kingdom kingdom, GameRulesManager rules, GameUser bot, boolean onlyFirst) {
         for (String res : RESOURCES) {
             for (String type : new String[]{"Storage", "Mine"}) {
                 boolean mine = "Mine".equals(type);
@@ -74,7 +74,7 @@ public final class BotBuilder {
         return null;
     }
 
-    private static boolean upgradeCastle(Kingdom kingdom, GameRulesManager rules, BotUser bot, GameOfThrones game) {
+    private static boolean upgradeCastle(Kingdom kingdom, GameRulesManager rules, GameUser bot, GameOfThrones game) {
         Building castle = kingdom.getCastle();
         if (castle == null || !castle.isBuilt() || !rules.canUpgradeBuilding(bot, castle).isSuccess()) return false;
         Result r = BuildingManager.upgrade(kingdom, castle, null, kingdom.countBuildingsOfType("Castle"), game.getSpeed());

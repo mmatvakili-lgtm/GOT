@@ -48,7 +48,7 @@ public class Time implements Serializable {
         this.day = day;
     }
     public static int gameFormatTimeDay(Long start,int gameSpeed) {
-        long now = System.currentTimeMillis();
+        long now = com.yourname.got.logic.util.GameClock.now();
         long elapsedSeconds = (now - start) / 1000;
         return (int)((elapsedSeconds * gameSpeed) / (24 * 60 * 60)) + 1;
     }
@@ -58,7 +58,7 @@ public class Time implements Serializable {
             return "Not started yet";
         }
 
-        long elapsedMillis = System.currentTimeMillis() - startTime;
+        long elapsedMillis = com.yourname.got.logic.util.GameClock.now() - startTime;
         long elapsedRealSeconds = elapsedMillis / 1000;
 
         long totalGameSeconds = elapsedRealSeconds * gameSpeed;

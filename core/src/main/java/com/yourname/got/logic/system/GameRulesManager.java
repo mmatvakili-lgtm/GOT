@@ -252,7 +252,7 @@ public class GameRulesManager implements Serializable {
     }
 
     public boolean isUserActive(GameUser user) {
-        long elapsedMillis = System.currentTimeMillis() - user.getLastVisit();
+        long elapsedMillis = com.yourname.got.logic.util.GameClock.now() - user.getLastVisit();
         int inactiveDays = (int) ((elapsedMillis / 1000) / (24 * 60 * 60)) + 1;
         return inactiveDays < 25;
     }

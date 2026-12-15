@@ -52,6 +52,34 @@ public class Kingdom implements Serializable {
     private BattleShip battleShip;
     private int unreadNotifications = 0;
     private transient long lastUpkeepCheckTime = 0;
+    // Soldier levels (see SoldierLevels): index 0 = infantry, 1 = archer, 2 = cavalry. Null in old saves = all level 1.
+    private int[] soldierLevels;
+    private long[] soldierLevelUpEnd;
+
+    private static int levelSlot(com.yourname.got.logic.enums.SoldierType t) {
+        return switch (t) { case INFANTRY -> 0; case ARCHER -> 1; case CAVALRY -> 2; default -> -1; };
+    }
+    public int getSoldierLevel(com.yourname.got.logic.enums.SoldierType t) {
+        int i = levelSlot(t);
+        return (i < 0 || soldierLevels == null) ? 1 : Math.max(1, soldierLevels[i]);
+    }
+    public void setSoldierLevel(com.yourname.got.logic.enums.SoldierType t, int level) {
+        int i = levelSlot(t);
+        if (i < 0) return;
+        if (soldierLevels == null) soldierLevels = new int[]{1, 1, 1};
+        soldierLevels[i] = level;
+    }
+    /** Game-clock millis when the running upgrade of this type ends, 0 = none. */
+    public long getSoldierLevelUpEnd(com.yourname.got.logic.enums.SoldierType t) {
+        int i = levelSlot(t);
+        return (i < 0 || soldierLevelUpEnd == null) ? 0L : soldierLevelUpEnd[i];
+    }
+    public void setSoldierLevelUpEnd(com.yourname.got.logic.enums.SoldierType t, long end) {
+        int i = levelSlot(t);
+        if (i < 0) return;
+        if (soldierLevelUpEnd == null) soldierLevelUpEnd = new long[3];
+        soldierLevelUpEnd[i] = end;
+    }
 
 
     public Kingdom(KingdomType type,Map mainMap, int startX, int startY, int width, int height,int x,int y,int xP,int yP) {
@@ -798,7 +826,7 @@ public int getTotalSoldierCapacity() {
 
     public long getLastUpkeepCheckTime() {
         if (this.lastUpkeepCheckTime == 0) {
-            this.lastUpkeepCheckTime = System.currentTimeMillis();
+            this.lastUpkeepCheckTime = com.yourname.got.logic.util.GameClock.now();
         }
         return lastUpkeepCheckTime;
     }

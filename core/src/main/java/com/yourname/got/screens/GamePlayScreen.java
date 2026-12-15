@@ -354,6 +354,25 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         topRightButtons.add(hamburgerBtn).size(btnSize).padLeft(6);
         stage.addActor(topRightButtons);
 
+        // Time-freeze indicator and the F9 shortcut (freeze / resume the whole game at any moment).
+        frozenBanner = new Label("TIME FROZEN  -  F9 to resume", skin);
+        frozenBanner.setColor(new Color(0.55f, 0.85f, 1f, 1f));
+        frozenBanner.setFontScale(0.9f);
+        frozenBanner.setPosition(stage.getWidth() / 2f - 190f, stage.getHeight() - 36f);
+        frozenBanner.setTouchable(Touchable.disabled);
+        frozenBanner.setVisible(false);
+        stage.addActor(frozenBanner);
+        stage.addListener(new InputListener() {
+            @Override
+            public boolean keyDown(InputEvent event, int keycode) {
+                if (keycode == com.badlogic.gdx.Input.Keys.F9 && (mediator.demoEnabled() || mediator.isTimeFrozen())) {
+                    toggleFreeze();
+                    return true;
+                }
+                return false;
+            }
+        });
+
         Texture overlayTex = new Texture(Gdx.files.internal("icon/icons_overlay.png"));
         Image overlay = new Image(new TextureRegionDrawable(new TextureRegion(overlayTex)));
         overlay.setPosition(stage.getWidth() - overlay.getWidth() - 1,
@@ -405,6 +424,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
             }
         });
 
+        menuButtons.put("Extra", extraBtn);
         extraBtn.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -484,10 +504,12 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
     }
 
     private float menuCursorY = 0f;
+    private final java.util.Map<String, Actor> menuButtons = new java.util.HashMap<>();
 
     /** Adds a menu button whose vertical CENTRE is at centerY (in stage pixels from the top). */
     private void addMenuButtonAt(Table container, String text, Runnable onClick, float centerY, float height) {
         TextButton b = new TextButton(text, skin);
+        menuButtons.put(text, b);
         b.addListener(new ChangeListener() { @Override public void changed(ChangeEvent event, Actor actor) { onClick.run(); } });
         TextTooltip tip = UiTheme.tooltip(skin, UiTheme.menuTip(text));
         if (tip != null) b.addListener(tip);
@@ -1286,7 +1308,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
 
         String infoText = String.format(
             "Building: %s\nLevel: %d -> %d\nUpgrade Time: %s\n\nCost to Upgrade:\n%s",
-            upgradeData.name, upgradeData.currentLevel, upgradeData.nextLevel, mediator.formatWorkDuration(upgradeData.time), upgradeData.costString
+            upgradeData.name, upgradeData.currentLevel, upgradeData.nextLevel, mediator.formatWorkSeconds(upgradeData.time), upgradeData.costString
         );
         Label infoLabel = new Label(infoText, skin);
         infoLabel.setAlignment(Align.left);
@@ -1358,7 +1380,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
 
         String infoText = String.format(
             "Building: %s \nLevel %d\nRepair Time: %s\n\nCost to Repair:\n%s",
-            repairData.name, repairData.level, mediator.formatWorkDuration(repairData.time), repairData.costString
+            repairData.name, repairData.level, mediator.formatWorkSeconds(repairData.time), repairData.costString
         );
         Label infoLabel = new Label(infoText, skin);
         infoLabel.setAlignment(Align.left);
@@ -2641,8 +2663,8 @@ private void openBattleHistoryPanel() {
         content.add(new Label(String.valueOf(info.totalCoinCost), skin)).left().row();
 
         content.add(new Label("Total Time:", skin)).left().padTop(15).padRight(10);
-        content.setBackground(skin.newDrawable("white", new Color(0.6f, 0.6f, 0.6f, 1f)));
-        content.add(new Label(info.totalTime + " seconds", skin)).left().padTop(15).row();
+        UiTheme.darkBackground(skin, content);
+        content.add(new Label(com.yourname.got.logic.Config.GameConfig.formatDurationSeconds(info.totalTime)+"", skin)).left().padTop(15).row();
 
         TextButton confirmButton = new TextButton("Confirm Upgrade", skin);
         confirmButton.addListener(new ChangeListener() {
@@ -2688,8 +2710,8 @@ private void openBattleHistoryPanel() {
         content.add(new Label(String.valueOf(info.totalCoinCost), skin)).left().row();
 
         content.add(new Label("Total Time:", skin)).left().padTop(15).padRight(10);
-        content.setBackground(skin.newDrawable("white", new Color(0.6f, 0.6f, 0.6f, 1f)));
-        content.add(new Label(info.totalTime + " seconds", skin)).left().padTop(15).row();
+        UiTheme.darkBackground(skin, content);
+        content.add(new Label(com.yourname.got.logic.Config.GameConfig.formatDurationSeconds(info.totalTime)+"", skin)).left().padTop(15).row();
 
         TextButton confirmButton = new TextButton("Confirm Repair", skin);
         confirmButton.addListener(new ChangeListener() {
@@ -3620,9 +3642,135 @@ private void addPortIconsToStage() {
         Texture t = new Texture(p); p.dispose(); return t;
     }
 
+    private Label frozenBanner;
+
+    private void toggleFreeze() {
+        Result r = mediator.toggleTimeFreeze();
+        if (r.isSuccess()) addSystem(r.getMessage()); else addError(r.getMessage());
+        updateFrozenBanner();
+    }
+
+    private void updateFrozenBanner() {
+        if (frozenBanner != null) frozenBanner.setVisible(mediator.isTimeFrozen());
+    }
+
+    /** Freeze / resume, and named checkpoints of the whole game that can be restored later (for presentations). */
+    private void openTimePanel() {
+        final Table content = new Table(skin);
+        content.pad(10).defaults().pad(5);
+        final Label status = new Label("", skin);
+        status.setWrap(true);
+        final TextButton freezeBtn = new TextButton("", skin);
+        final Table list = new Table(skin);
+        final TextField nameField = new TextField("", skin);
+        nameField.setMessageText("Checkpoint name (e.g. Mid game)");
+        final Runnable[] refresh = new Runnable[1];
+        refresh[0] = () -> {
+            boolean frozen = mediator.isTimeFrozen();
+            status.setText(frozen ? "Time is FROZEN. Nothing builds, produces, trains or marches until you resume."
+                : "Time is running.");
+            freezeBtn.setText(frozen ? "Resume time" : "Freeze time now");
+            list.clear();
+            java.util.List<String> cps = mediator.listCheckpoints();
+            if (cps.isEmpty()) {
+                list.add(new Label("No checkpoints yet.", skin)).left().row();
+            }
+            for (final String cp : cps) {
+                Label name = new Label(com.yourname.got.logic.login.GameFileUtility.checkpointTitle(cp), skin);
+                name.setWrap(true);
+                TextButton restore = new TextButton("Restore", skin);
+                restore.addListener(new ClickListener() {
+                    @Override public void clicked(InputEvent event, float x, float y) {
+                        Result r = mediator.restoreCheckpoint(cp);
+                        if (!r.isSuccess()) addError(r.getMessage());
+                        // on success a new game screen replaces this one
+                    }
+                });
+                list.add(name).width(430).left().padRight(10);
+                list.add(restore).width(120).height(40).row();
+            }
+            updateFrozenBanner();
+        };
+        freezeBtn.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                toggleFreeze();
+                refresh[0].run();
+            }
+        });
+        TextButton saveBtn = new TextButton("Save checkpoint (freezes time)", skin);
+        saveBtn.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                Result r = mediator.createCheckpoint(nameField.getText());
+                if (r.isSuccess()) addSystem(r.getMessage()); else addError(r.getMessage());
+                nameField.setText("");
+                refresh[0].run();
+            }
+        });
+        content.add(status).width(580).left().row();
+        content.add(freezeBtn).width(300).height(50).left().row();
+        // Demo kit: one-click named checkpoints and a safe "skip ahead".
+        content.add(new Label("Demo kit", skin, "title")).left().padTop(10).row();
+        Table quick = new Table();
+        for (final String preset : new String[]{"Start", "Middle", "Final"}) {
+            TextButton qb = new TextButton("Save: " + preset, skin);
+            qb.addListener(new ClickListener() {
+                @Override public void clicked(InputEvent event, float x, float y) {
+                    Result r = mediator.createCheckpoint(preset);
+                    if (r.isSuccess()) addSystem(r.getMessage()); else addError(r.getMessage());
+                    refresh[0].run();
+                }
+            });
+            quick.add(qb).width(150).height(42).padRight(8);
+        }
+        content.add(quick).left().row();
+        Label skipInfo = new Label("Skip ahead: a safety checkpoint is saved first, so you can always restore the moment before.", skin);
+        skipInfo.setWrap(true);
+        skipInfo.setFontScale(0.8f);
+        content.add(skipInfo).width(580).left().row();
+        Table skips = new Table();
+        for (final int d : new int[]{1, 5, 10}) {
+            TextButton sb = new TextButton("+" + d + (d == 1 ? " day" : " days"), skin);
+            sb.addListener(new ClickListener() {
+                @Override public void clicked(InputEvent event, float x, float y) {
+                    Result r = mediator.skipGameDays(d);
+                    if (r.isSuccess()) addSystem(r.getMessage()); else addError(r.getMessage());
+                    refresh[0].run();
+                }
+            });
+            skips.add(sb).width(120).height(42).padRight(8);
+        }
+        content.add(skips).left().row();
+        content.add(new Label("Checkpoints", skin, "title")).left().padTop(10).row();
+        content.add(nameField).width(430).height(40).left().row();
+        content.add(saveBtn).width(380).height(46).left().row();
+        ScrollPane scroll = new ScrollPane(list, skin);
+        scroll.setFadeScrollBars(false);
+        content.add(scroll).width(590).height(180).left().row();
+        refresh[0].run();
+        openWindow("Time Control", content);
+    }
+
     private void openExtraPanel() {
         Table content = new Table(skin);
         content.pad(20).defaults().width(300).height(50).space(15);
+        if (mediator.demoEnabled()) {
+            TextButton timeBtn = new TextButton(mediator.isTimeFrozen() ? "Time Control (FROZEN)" : "Time Control", skin);
+            timeBtn.addListener(new ChangeListener() {
+                @Override
+                public void changed(ChangeEvent event, Actor actor) {
+                    openTimePanel();
+                }
+            });
+            content.add(timeBtn).row();
+        }
+        TextButton levelsBtn = new TextButton("Soldier Levels", skin);
+        levelsBtn.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                openWindow("Soldier Levels", new SoldierLevelsPanel(skin, mediator));
+            }
+        });
+        content.add(levelsBtn).row();
         TextButton researchBtn = new TextButton("Research Tree", skin);
         researchBtn.addListener(new ChangeListener() {
             @Override
@@ -3635,7 +3783,7 @@ private void addPortIconsToStage() {
         guideBtn.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                openWindow("Beginner's Guide", new TutorialPanel(skin, mediator.getCurrentKingdomForGuide()));
+                openWindow("Beginner's Guide", new TutorialPanel(skin, mediator.getCurrentKingdomForGuide(), step -> showTutorialStep(step)));
             }
         });
         content.add(guideBtn).row();
@@ -3650,6 +3798,49 @@ private void addPortIconsToStage() {
             content.add(diplomacyBtn).row();
         }
         openWindow("Extra", content);
+    }
+
+    /** Pulses a right-menu button in gold for a few seconds so the player sees where to press. */
+    private void highlightMenuButton(String name) {
+        final Actor b = menuButtons.get(name);
+        if (b == null) return;
+        b.clearActions();
+        final Color gold = new Color(1f, 0.85f, 0.2f, 1f);
+        b.addAction(Actions.sequence(
+            Actions.repeat(8, Actions.sequence(Actions.color(gold, 0.35f), Actions.color(Color.WHITE, 0.35f))),
+            Actions.color(Color.WHITE)));
+    }
+
+    /** The beginner's guide "Show me" button: opens the right window or points at the right button, and says what to do. */
+    private void showTutorialStep(com.yourname.got.logic.system.Tutorial.Step step) {
+        if (activeDialog != null && activeDialog.getStage() != null) { activeDialog.remove(); activeDialog = null; }
+        switch (step.action) {
+            case "newBuilding" -> {
+                addNotif("GUIDE: " + step.title + ". Find \"" + step.target + "\" in this list and press Build.");
+                highlightMenuButton("New Building");
+                openNewBuildingPanel();
+            }
+            case "overhaul" -> {
+                addNotif("GUIDE: " + step.title + ". Click your Castle on the map, then press Overhaul > Upgrade.");
+                highlightMenuButton("Overhaul");
+            }
+            case "train" -> {
+                addNotif("GUIDE: " + step.title + ". Choose a soldier type and how many.");
+                highlightMenuButton("Train Soldiers");
+                openTrainSoldiersPanel();
+            }
+            case "research" -> {
+                addNotif("GUIDE: " + step.title + ". Pick a technology and press Start.");
+                highlightMenuButton("Extra");
+                openResearchPanel();
+            }
+            case "diplomacy" -> {
+                addNotif("GUIDE: " + step.title + ". Choose a player and offer peace or an alliance.");
+                highlightMenuButton("Extra");
+                if (mediator.diplomacyEnabled()) openWindow("Diplomacy", new DiplomacyPanel(skin, mediator));
+            }
+            default -> { }
+        }
     }
 
     private void openResearchPanel() {
@@ -3980,23 +4171,36 @@ private void renderTilesAndUpdate() {
 
         return row;
     }
-    public void addMessage(String msg) {
-        messageLog.addFirst("MESSAGE::" + msg);
+    private String lastLogBase = null;
+    private int lastLogCount = 0;
+
+    /** Adds a line to the message log; the same line twice in a row becomes one line with a counter ("... (x3)"). */
+    private void pushLog(String type, String msg) {
+        String base = type + "::" + msg;
+        if (base.equals(lastLogBase) && !messageLog.isEmpty()) {
+            lastLogCount++;
+            messageLog.set(0, base + "  (x" + lastLogCount + ")");
+        } else {
+            lastLogBase = base;
+            lastLogCount = 1;
+            messageLog.addFirst(base);
+        }
         refreshMessages();
     }
+
+    public void addMessage(String msg) {
+        pushLog("MESSAGE", msg);
+    }
     public void addNotif(String msg) {
-        messageLog.addFirst("NOTIF::" + msg);
-        refreshMessages();
+        pushLog("NOTIF", msg);
     }
 
     public void addSystem(String msg) {
-        messageLog.addFirst("SYSTEM::" + msg);
-        refreshMessages();
+        pushLog("SYSTEM", msg);
     }
 
     public void addError(String msg) {
-        messageLog.addFirst("ERROR::" + msg);
-        refreshMessages();
+        pushLog("ERROR", msg);
         Toast.show(stage, skin, msg, UiTheme.BAD);
     }
 
@@ -4435,6 +4639,7 @@ public void render(float delta) {
             refreshDynamicInfo();
             updateGameMusic();
             updateAtmosphere(); // آپدیت رنگ محیط
+            updateFrozenBanner();
         } catch (RuntimeException e) {
             long now = System.currentTimeMillis();
             if (now - lastRefreshErrorLog > 10000L) {

@@ -26,7 +26,7 @@ public class Notice  implements Serializable{
         this.receiver = receiver;
         this.Title = title;
         letterNumber = counter++;
-        sendTime = LocalDateTime.now();
+        sendTime = com.yourname.got.logic.util.GameClock.nowDateTime();
         this.isRead = false;
     }
 

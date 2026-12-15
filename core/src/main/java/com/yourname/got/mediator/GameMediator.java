@@ -739,7 +739,7 @@ public class GameMediator {
         }
 
         long gameStartTime = game.getGameTime().getStartTime();
-        long currentUserTime = System.currentTimeMillis();
+        long currentUserTime = com.yourname.got.logic.util.GameClock.now();
 
         return currentUserTime < gameStartTime;
     }
@@ -781,6 +781,7 @@ public void initiateGameSession(GameOfThrones game) {
         if (inGameUser != null) this.currentUser = inGameUser;
     }
 
+    com.yourname.got.logic.util.GameClock.activate(game); // the game's own clock (a frozen game stays frozen)
     if (isTimeCheating(game)) {
         sendMessage(" [ANTI-CHEAT] Your system time is invalid.");
         goToGameJoin();
@@ -848,6 +849,103 @@ public void initiateGameSession(GameOfThrones game) {
         loop.setDaemon(true);
         gameLoopManager = loop;
         loop.start();
+    }
+
+    // ---- time freeze and checkpoints (presentation tools) ----
+
+    /** Presentation tools (freeze, checkpoints, skip days) exist only when the admin switches them on (default OFF). */
+    public boolean demoEnabled() {
+        return com.yourname.got.logic.Balance.BalanceConfig.integer("demo.enabled", 0, 0, 1) == 1;
+    }
+
+    public boolean isTimeFrozen() {
+        return com.yourname.got.logic.util.GameClock.isFrozen();
+    }
+
+    /** Freezes the game at this very moment, or lets it run again from exactly where it stopped. */
+    public Result toggleTimeFreeze() {
+        if (currentGame == null) return new Result(false, "No game is running.");
+        // switched off: it may still RESUME a frozen game, never freeze one
+        if (!demoEnabled() && !com.yourname.got.logic.util.GameClock.isFrozen()) return new Result(false, "Presentation mode is off (admin panel).");
+        boolean wasFrozen = com.yourname.got.logic.util.GameClock.isFrozen();
+        if (wasFrozen) com.yourname.got.logic.util.GameClock.resume(currentGame);
+        else com.yourname.got.logic.util.GameClock.freeze(currentGame);
+        GameFileUtility.saveFullGameState(currentGame); // the frozen state is saved with the game
+        return new Result(true, wasFrozen ? "Time is running again." : "Time is frozen. Nothing advances until you resume.");
+    }
+
+    /** Freezes the game and keeps a named copy of this exact moment. */
+    public Result createCheckpoint(String label) {
+        if (currentGame == null) return new Result(false, "No game is running.");
+        if (!demoEnabled()) return new Result(false, "Presentation mode is off (admin panel).");
+        com.yourname.got.logic.util.GameClock.freeze(currentGame); // a checkpoint is always taken frozen, so it comes back frozen
+        String file = GameFileUtility.saveCheckpoint(currentGame, label);
+        if (file == null) return new Result(false, "The checkpoint could not be saved.");
+        return new Result(true, "Checkpoint saved: " + GameFileUtility.checkpointTitle(file) + ". Time is frozen.");
+    }
+
+    /**
+     * Demo tool: lets 1-10 game days pass at once. Safe by construction:
+     *   1. a checkpoint "Before skip" is saved first (the last 5 are kept), so the previous moment can always be restored;
+     *   2. the game clock is moved forward, then one normal game update runs, so buildings finish, resources accrue,
+     *      missions arrive and the day/season/ending logic all see the later moment exactly as they would after waiting;
+     *   3. if the game was frozen it stays frozen, otherwise it simply keeps running from the new moment.
+     * Refused when the game is over or when the jump would make the game file look abandoned to the lobby clean-up.
+     */
+    public Result skipGameDays(int days) {
+        if (currentGame == null || currentUser == null) return new Result(false, "No game is running.");
+        if (!demoEnabled()) return new Result(false, "Presentation mode is off (admin panel).");
+        if (currentGame.isFinished()) return new Result(false, "The game is already over.");
+        if (days < 1 || days > 10) return new Result(false, "You can skip 1 to 10 days at a time.");
+        GameUser me = currentGame.getUser(currentUser.getId());
+        if (me == null) return new Result(false, "Your player was not found in this game.");
+
+        int speed = Math.max(1, currentGame.getSpeed());
+        long millis = Math.max(1000L, days * 86_400_000L / speed);
+        long afterDays = (com.yourname.got.logic.util.GameClock.now() + millis - currentGame.getGameTime().startTime) / 86_400_000L;
+        if (afterDays >= 20) {
+            return new Result(false, "Too far ahead for this game speed (the game file would count as abandoned). Use a checkpoint instead.");
+        }
+
+        boolean wasFrozen = com.yourname.got.logic.util.GameClock.isFrozen();
+        int dayBefore = currentGame.getGameTime().getDay();
+        Result cp = createCheckpoint("Before skip day " + dayBefore); // also freezes: nothing moves while we work
+        if (!cp.isSuccess()) return new Result(false, "Could not save the safety checkpoint, nothing was skipped.");
+        GameFileUtility.pruneCheckpoints(currentGame, "Before skip", 5);
+
+        try {
+            com.yourname.got.logic.util.GameClock.advance(currentGame, millis);
+            com.yourname.got.logic.system.GameUpdater.updateGlobalState(currentGame);
+            com.yourname.got.logic.system.GameUpdater.updateUser(me, this);
+        } catch (RuntimeException e) {
+            GameLog.error("Skip ahead failed, going back to the checkpoint: " + e);
+            java.util.List<String> cps = GameFileUtility.listCheckpoints(currentGame);
+            if (!cps.isEmpty()) restoreCheckpoint(cps.get(0));
+            return new Result(false, "Skipping failed; the game was put back to how it was.");
+        }
+        if (!wasFrozen) com.yourname.got.logic.util.GameClock.resume(currentGame);
+        GameFileUtility.saveFullGameState(currentGame);
+        return new Result(true, days + " day(s) passed: now day " + currentGame.getGameTime().getDay()
+            + (wasFrozen ? ". Time is still frozen." : ". Time is running."));
+    }
+
+    public java.util.List<String> listCheckpoints() {
+        return GameFileUtility.listCheckpoints(currentGame);
+    }
+
+    /** Puts the game back to a checkpoint (frozen) and re-enters it. */
+    public Result restoreCheckpoint(String fileName) {
+        if (currentGame == null) return new Result(false, "No game is running.");
+        if (!demoEnabled()) return new Result(false, "Presentation mode is off (admin panel).");
+        stopLoopManager();
+        GameOfThrones restored = GameFileUtility.restoreCheckpoint(currentGame, fileName);
+        if (restored == null) {
+            startLoopManager();
+            return new Result(false, "That checkpoint could not be loaded.");
+        }
+        GameFileUtility.syncUsersFromGame(restored);
+        initiateGameSession(restored);
+        return new Result(true, "Checkpoint restored: " + GameFileUtility.checkpointTitle(fileName) + ". Time is frozen.");
     }
 
     /** Stops the running game loop (call when the player leaves the game or logs out). */
@@ -1576,11 +1674,9 @@ public void initiateGameSession(GameOfThrones game) {
         return BuildingManager.getConstructionOptions(userInGame);
     }
 
-    /** Turns a base duration (in minutes, as stored in the balance tables) into the real time it takes at the current game speed. */
-    public String formatWorkDuration(int baseMinutes) {
-        int speed = (currentGame != null) ? Math.max(1, currentGame.getSpeed()) : 1;
-        int seconds = com.yourname.got.logic.Config.GameConfig.adjustTime(baseMinutes, speed);
-        return seconds < 60 ? seconds + "s" : (seconds / 60) + "m " + String.format("%02d", seconds % 60) + "s";
+    /** Real seconds of work, written as "45s", "1m 05s" or "1h 02m". (The option lists already hold real seconds.) */
+    public String formatWorkSeconds(int seconds) {
+        return com.yourname.got.logic.Config.GameConfig.formatDurationSeconds(seconds);
     }
 
     public MyLinkedList<BuildingManager.UpgradeOption> getUpgradeOptions() {
@@ -1623,6 +1719,19 @@ public void initiateGameSession(GameOfThrones game) {
     public Result researchCancel(int index) {
         if (currentUser == null || currentUser.getKingdom() == null) return new Result(false, "No kingdom.");
         Result r = com.yourname.got.logic.research.Research.cancel(currentUser.getKingdom(), index);
+        if (r.isSuccess() && currentGame != null) GameFileUtility.saveFullGameState(currentGame);
+        return r;
+    }
+
+    public int getCurrentGameSpeed() {
+        return currentGame == null ? 1 : currentGame.getSpeed();
+    }
+
+    /** Soldier levels: starts the next level of a soldier type for the current player (saved at once). */
+    public Result soldierLevelUpgrade(SoldierType type) {
+        if (currentUser == null || currentUser.getKingdom() == null) return new Result(false, "No kingdom.");
+        int speed = currentGame != null ? currentGame.getSpeed() : 1;
+        Result r = com.yourname.got.logic.model.Army.SoldierLevels.startUpgrade(currentUser.getKingdom(), type, speed);
         if (r.isSuccess() && currentGame != null) GameFileUtility.saveFullGameState(currentGame);
         return r;
     }
@@ -2566,7 +2675,7 @@ public void initiateGameSession(GameOfThrones game) {
         if (postOffice != null) {
             for (Notice notice : postOffice) {
                 if (notice.receiver == null || notice.receiver.getId() == currentUser.getId()) {
-                    if (LocalDateTime.now().isAfter(notice.sendTime.plusSeconds(notice.durationSeconds))) {
+                    if (com.yourname.got.logic.util.GameClock.nowDateTime().isAfter(notice.sendTime.plusSeconds(notice.durationSeconds))) {
                         // FIX #2: Added 'notice.receiver' to the constructor call.
                         allNotices.add(new NoticeInfo(
                             notice.letterNumber,

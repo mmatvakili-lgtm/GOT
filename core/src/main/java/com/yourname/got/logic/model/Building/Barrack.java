@@ -54,12 +54,15 @@ public class Barrack extends Building implements Serializable {
         owner.detuctResources(woodCost, 0, coinCost, foodCost);
 
         MyLinkedList<TrainingTask> queue = owner.getTrainingQueue();
+        // One training place per Barrack level: a new soldier starts when the one that is N places earlier in the queue
+        // is done (N = 1 is the old "one after the other").
+        int places = com.yourname.got.logic.model.Army.SoldierLevels.trainingPlaces(owner);
         long startTime;
-        if (queue.isEmpty()) {
-            startTime = System.currentTimeMillis();
+        if (queue.size() < places) {
+            startTime = com.yourname.got.logic.util.GameClock.now();
         } else {
-            TrainingTask lastTask = queue.getTail().data;
-            startTime = lastTask.getStartMillis() + lastTask.getRequireMillies();
+            TrainingTask blocking = queue.get(queue.size() - places);
+            startTime = blocking.getStartMillis() + blocking.getRequireMillies();
         }
 
         // سازنده دقیقاً با پارامترهای TrainingTask شما تنظیم شده است
@@ -67,6 +70,14 @@ public class Barrack extends Building implements Serializable {
         GameLog.info("⏳ Training " + type + " added to queue.");
         return true;
     }
+
+    // Notifications are grouped: a long queue gives ONE "started" message and ONE summary, not one message per soldier.
+    // (Transient: only the notification bookkeeping, never saved.)
+    private transient boolean batchRunning;
+    private transient java.util.Map<com.yourname.got.logic.enums.SoldierType, Integer> doneByType;
+    private transient int refusedCount;
+    private transient long firstPendingMillis;
+    private static final long SUMMARY_EVERY_MILLIS = 15_000L; // a very long queue still reports every 15 seconds
 
     public MyLinkedList<String> updateTrainingQueue() {
         MyLinkedList<String> messages = new MyLinkedList<>();
@@ -76,20 +87,61 @@ public class Barrack extends Building implements Serializable {
             TrainingTask task = queue.getHead().data;
             if (!task.isStarted()) {
                 task.start();
-                // به جای چاپ، پیام را به لیست اضافه می‌کنیم
-                messages.add("SYSTEM::Training for " + task.getType() + " has started.");
+                if (!batchRunning) {
+                    batchRunning = true;
+                    messages.add("SYSTEM::Training for " + task.getType() + " has started.");
+                }
             }
 
-            if (task.isCompleted()) {
-                Result result = task.finishTraining();
-                // پیام بازگشتی از finishTraining را به لیست اضافه می‌کنیم
-                messages.add(result.getMessage());
+            // With several training places more than one soldier can be ready: finish every completed task.
+            java.util.List<TrainingTask> snapshot = new java.util.ArrayList<>();
+            for (TrainingTask t : queue) snapshot.add(t);
+            for (TrainingTask t : snapshot) {
+                if (!t.isCompleted()) continue;
+                Result result = t.finishTraining();
+                if (doneByType == null) doneByType = new java.util.EnumMap<>(com.yourname.got.logic.enums.SoldierType.class);
+                if (firstPendingMillis == 0L) firstPendingMillis = com.yourname.got.logic.util.GameClock.now();
+                if (result.isSuccess()) doneByType.merge(t.getType(), 1, Integer::sum);
+                else refusedCount++;
 
-                // وظیفه را فقط در صورت موفقیت (پیدا کردن کمپ) حذف نکنید، بلکه همیشه حذف کنید
-                queue.remove(task);
+                // Always remove the finished task (a refused one was refunded by finishTraining).
+                queue.remove(t);
             }
         }
+
+        boolean queueEmpty = queue == null || queue.isEmpty();
+        boolean due = firstPendingMillis != 0L
+            && com.yourname.got.logic.util.GameClock.now() - firstPendingMillis >= SUMMARY_EVERY_MILLIS;
+        if ((queueEmpty || due) && (firstPendingMillis != 0L)) {
+            messages.add(trainingSummary());
+            doneByType = null;
+            refusedCount = 0;
+            firstPendingMillis = 0L;
+        }
+        if (queueEmpty) batchRunning = false;
         return messages;
+    }
+
+    private String trainingSummary() {
+        int total = 0;
+        StringBuilder sb = new StringBuilder();
+        if (doneByType != null) {
+            for (java.util.Map.Entry<com.yourname.got.logic.enums.SoldierType, Integer> e : doneByType.entrySet()) {
+                total += e.getValue();
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(e.getValue()).append(' ').append(e.getKey());
+            }
+        }
+        if (refusedCount > 0 && total == 0) {
+            return "ERROR: " + refusedCount + " soldier(s) finished training but there is no free camp space. Resources were refunded.";
+        }
+        String text = (total == 1)
+            ? "SUCCESS: " + sb + " training completed and deployed."
+            : "SUCCESS: Training finished - " + sb + " deployed.";
+        if (refusedCount > 0) {
+            text += " " + refusedCount + " more could not be housed (no free camp space) and were refunded.";
+        }
+        return text;
     }
 
     public void printTrainingQueueStatus() {

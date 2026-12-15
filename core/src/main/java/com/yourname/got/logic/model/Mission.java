@@ -84,7 +84,7 @@ public class Mission implements Serializable {
         this.attacker = attacker;
         this.defender = defender;
         this.troopsAttacker = troops;
-        this.startTime = LocalDateTime.now();
+        this.startTime = com.yourname.got.logic.util.GameClock.nowDateTime();
         this.durationSeconds = durationSeconds;
         this.completed = false;
         this.ambush = true;
@@ -172,12 +172,12 @@ public class Mission implements Serializable {
 
     public boolean isReadyToAttack() {
         if (startTime == null) return false;
-        return Duration.between(startTime, LocalDateTime.now()).getSeconds() >= durationSeconds;
+        return Duration.between(startTime, com.yourname.got.logic.util.GameClock.nowDateTime()).getSeconds() >= durationSeconds;
     }
 
     public void checkMissionTime() {
         if (startTime == null) return;
-        long elapsedSeconds = Duration.between(startTime, LocalDateTime.now()).getSeconds();
+        long elapsedSeconds = Duration.between(startTime, com.yourname.got.logic.util.GameClock.nowDateTime()).getSeconds();
         if (elapsedSeconds >= durationSeconds) {
             GameLog.info("DEBUG: Mission duration passed.");
         }
@@ -258,6 +258,7 @@ public class Mission implements Serializable {
 
             // 4. Finalize
             markCompleted();
+            addFinalArmyState();
             getReplayLog().add(new EventTextLog("Battle Finished."));
 
             int stars = calculateStars();
@@ -851,7 +852,7 @@ public class Mission implements Serializable {
     // ---- Extra replay detail: armies, soldiers, movement, blows. None of it may ever break a battle. ----
     private int[] armyTile = null; // where the attacking army stands in the defender's kingdom (local x, y)
 
-    private void addArmyState(String label, String structureName, long structureHealth) {
+    private com.yourname.got.logic.util.EventArmyState addArmyState(String label, String structureName, long structureHealth) {
         try {
             com.yourname.got.logic.util.EventArmyState st = new com.yourname.got.logic.util.EventArmyState(label);
             if (troopsAttacker != null) {
@@ -881,9 +882,23 @@ public class Mission implements Serializable {
             st.structureName = structureName;
             st.structureHealth = Math.max(0, structureHealth);
             getReplayLog().add(st);
+            return st;
         } catch (RuntimeException e) {
             GameLog.error("Replay detail (army state) skipped: " + e);
+            return null;
         }
+    }
+
+    /** The picture at the very end of the battle, marked with who won, so the replay's health bars end truthfully. */
+    private void addFinalArmyState() {
+        com.yourname.got.logic.util.EventArmyState st = addArmyState("Battle finished", null, 0);
+        if (st == null) return;
+        boolean attackersAlive = false;
+        if (troopsAttacker != null) {
+            for (SoldierUnit u : troopsAttacker) if (u != null && u.getCount() > 0) { attackersAlive = true; break; }
+        }
+        if (this.castleDestroyed) st.outcome = 1;
+        else if (!attackersAlive) st.outcome = 2;
     }
 
     private void addStrike(boolean byAttacker, String kind, long amount, Building target) {
@@ -978,12 +993,18 @@ public class Mission implements Serializable {
         return com.yourname.got.logic.research.Research.multiplier(user.getKingdom(), effect);
     }
 
+    /** Soldier-level bonus (1.0 at level 1) of this unit's type for this player's kingdom. */
+    private static double levelOf(GameUser user, SoldierUnit u) {
+        if (user == null || user.getKingdom() == null || u == null) return 1.0;
+        return com.yourname.got.logic.model.Army.SoldierLevels.multiplier(user.getKingdom(), u.getType());
+    }
+
     private int calculateRowBasedAttackPower(SoldierUnit[] units) {
         double power = 0;
         int row = 0;
         for (SoldierUnit u : units) {
             if (u != null && u.getCount() > 0) {
-                power += u.getTotalAttackPower() * Math.pow(rowEfficiency(), row++);
+                power += u.getTotalAttackPower() * levelOf(attacker, u) * Math.pow(rowEfficiency(), row++);
             }
         }
         return (int) (power * researchOf(attacker, com.yourname.got.logic.research.Effect.ATTACK));
@@ -992,9 +1013,9 @@ public class Mission implements Serializable {
     private int calculateTotalAttackPower(MyLinkedList<SoldierUnit> units) {
         SoldierUnit[] arr = new SoldierUnit[units.size()];
         units.fillArray(arr);
-        int power = 0;
+        double power = 0;
         for (SoldierUnit u : arr) {
-            if (u != null && u.getCount() > 0) power += u.getTotalAttackPower();
+            if (u != null && u.getCount() > 0) power += u.getTotalAttackPower() * levelOf(defender, u);
         }
         return (int) (power * researchOf(defender, com.yourname.got.logic.research.Effect.ATTACK));
     }
@@ -1017,10 +1038,15 @@ public class Mission implements Serializable {
         // "Forge" / "Bulwark": tougher soldiers take less damage (the attackers' own bonus when they are the ones hit).
         double toughness = researchOf(units == troopsAttacker ? attacker : defender, com.yourname.got.logic.research.Effect.HEALTH);
         if (toughness > 1.0 && damage < 9_000_000) damage = (int) Math.ceil(damage / toughness);
+        GameUser owner = units == troopsAttacker ? attacker : defender;
         for (SoldierUnit u : units) {
             if (damage <= 0) break;
             if (u != null && u.getCount() > 0) {
-                damage = u.getTotalDamage(damage);
+                // a higher soldier level means the same blow does less damage to this type
+                double lm = levelOf(owner, u);
+                int scaled = lm > 1.0 ? (int) Math.ceil(damage / lm) : damage;
+                int left = u.getTotalDamage(scaled);
+                damage = (lm > 1.0 && left > 0) ? (int) Math.floor(left * lm) : left;
             }
         }
     }
@@ -1111,7 +1137,7 @@ public class Mission implements Serializable {
     public int getInitialDuration() { return durationSeconds; }
     public int getElapsedTime() {
         if (startTime == null) return 0;
-        return (int) Duration.between(startTime, LocalDateTime.now()).getSeconds();
+        return (int) Duration.between(startTime, com.yourname.got.logic.util.GameClock.nowDateTime()).getSeconds();
     }
     public int getRemainingTime() {
         return Math.max(0, durationSeconds - getElapsedTime());

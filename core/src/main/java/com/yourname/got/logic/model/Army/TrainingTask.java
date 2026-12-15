@@ -24,7 +24,8 @@ public class TrainingTask implements Serializable {
         this.type = type;
         this.startMillis = startMillis;
         double realMinutes = type.buildTimeMinutes / gameSpeed
-            / com.yourname.got.logic.research.Research.multiplier(kingdom, com.yourname.got.logic.research.Effect.TRAIN_SPEED);
+            / com.yourname.got.logic.research.Research.multiplier(kingdom, com.yourname.got.logic.research.Effect.TRAIN_SPEED)
+            / SoldierLevels.trainSpeed(kingdom); // a better Barrack trains faster (1.0 at level 1)
         this.requiredMillis = (long)(realMinutes * 60 * 1000);
         this.kingdom = kingdom;
         GameLog.info(this);
@@ -32,7 +33,7 @@ public class TrainingTask implements Serializable {
 
 
     public void start(){
-        this.startMillis = System.currentTimeMillis();
+        this.startMillis = com.yourname.got.logic.util.GameClock.now();
     }
     public boolean isStarted(){
         return startMillis != 0;
@@ -41,12 +42,12 @@ public class TrainingTask implements Serializable {
     public boolean isCompleted() {
         if (!isStarted())
             return false;
-        return (System.currentTimeMillis() - startMillis) >= requiredMillis;
+        return (com.yourname.got.logic.util.GameClock.now() - startMillis) >= requiredMillis;
     }
 
     public long getRemainingMillis() {
         if (!isStarted()) return requiredMillis;
-        long elapsed = System.currentTimeMillis() - startMillis;
+        long elapsed = com.yourname.got.logic.util.GameClock.now() - startMillis;
         return Math.max(0, requiredMillis - elapsed);
     }
 
@@ -79,7 +80,7 @@ public class TrainingTask implements Serializable {
             }
         }
 
-        long endMillis = System.currentTimeMillis();
+        long endMillis = com.yourname.got.logic.util.GameClock.now();
         TrainingLogEntry log = new TrainingLogEntry(type, startMillis, endMillis, success);
         kingdom.getTrainingLogs().add(log);
 

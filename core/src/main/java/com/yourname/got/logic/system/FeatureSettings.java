@@ -24,7 +24,10 @@ public final class FeatureSettings {
         BOTS("Bots", "Computer-controlled kingdoms that fill empty player slots."),
         EVENTS("Seasonal Events", "Random harvests, famines and trade windfalls that follow the seasons."),
         RESEARCH("Research Tree", "Technologies that permanently improve a kingdom."),
-        DIPLOMACY("Diplomacy", "Peace treaties and alliances: players can agree not to attack each other.");
+        DIPLOMACY("Diplomacy", "Peace treaties and alliances: players can agree not to attack each other."),
+        AUTOPILOT("Absent Players", "A player who stays away for days is helped along a little so they do not fall far behind."),
+        LEVELS("Soldier Levels", "Infantry, Archers and Cavalry can be upgraded to level 3; a better Barrack trains faster and trains several at once."),
+        DEMO("Presentation Mode", "Freeze time, checkpoints and skipping days. For presentations only: OFF by default so players cannot use it to cheat.");
 
         public final String title, summary;
         Group(String title, String summary) { this.title = title; this.summary = summary; }
@@ -109,7 +112,43 @@ public final class FeatureSettings {
             10, 500, 100, " %", NOW),
         new Spec(Group.RESEARCH, "research.time.percent", "Research time",
             "Percent of the listed research time. 50 = twice as fast, 200 = twice as slow. Affects levels started from now on.",
-            10, 1000, 100, " %", NOW));
+            10, 1000, 100, " %", NOW),
+
+        new Spec(Group.AUTOPILOT, "afk.enabled", "Autopilot for absent players",
+            "When a player has not been in the game for the number of game days below, the game develops their kingdom a little: "
+                + "it keeps their buildings and mines running, builds one thing per day (same rules and costs as a player) and trains a few soldiers. "
+                + "It never attacks and never spends more than the player could.",
+            0, 1, 0, "", NOW),
+        new Spec(Group.AUTOPILOT, "afk.after.days", "Absent for at least",
+            "Game days without the player before the autopilot starts helping.",
+            1, 60, 5, " days", NOW),
+        new Spec(Group.AUTOPILOT, "afk.max.days", "Helps for at most",
+            "After this many game days of help the autopilot stops, so an absent player cannot be carried forever.",
+            1, 60, 10, " days", NOW),
+        new Spec(Group.AUTOPILOT, "afk.train.perDay", "Soldiers trained per day",
+            "Soldiers queued in the Barrack every day of autopilot (normal cost). 0 = only build, never train.",
+            0, 20, 3, " / day", NOW),
+
+        new Spec(Group.LEVELS, "levels.enabled", "Soldier levels and Barrack bonuses",
+            "Players upgrade each soldier type (Extra > Soldier Levels) up to level 3, limited by their Barrack level. Each level adds attack power and toughness "
+                + "to every soldier of that type. A higher Barrack level also trains faster (+10% per level) and trains one more soldier at the same time. "
+                + "Off = soldiers and Barracks work like the old version (levels are kept for when it is switched on again).",
+            0, 1, 1, "", NOW),
+        new Spec(Group.LEVELS, "levels.bonus.percent", "Bonus per level",
+            "Attack power and toughness added by each soldier level above 1.",
+            0, 100, 15, " %", NOW),
+        new Spec(Group.LEVELS, "levels.cost.percent", "Upgrade cost",
+            "100% = level 2 costs 10x and level 3 costs 25x the price of one soldier.",
+            10, 500, 100, " %", NOW),
+        new Spec(Group.LEVELS, "levels.time.percent", "Upgrade time",
+            "100% = 3 minutes for level 2 and 6 minutes for level 3 at game speed 1.",
+            10, 500, 100, " %", NOW),
+
+        new Spec(Group.DEMO, "demo.enabled", "Presentation tools",
+            "Turns on Extra > Time Control and the F9 key: freeze the whole game at any moment, save and restore checkpoints "
+                + "(start, middle, final) and skip 1-10 game days. Keep this OFF in a real game: it lets a player stop time or jump ahead. "
+                + "Switching it off while time is frozen lets the game run again.",
+            0, 1, 0, "", NOW));
 
     private FeatureSettings() {}
 

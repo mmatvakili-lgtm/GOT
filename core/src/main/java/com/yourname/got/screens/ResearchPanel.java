@@ -343,6 +343,7 @@ public class ResearchPanel extends Table {
             node.add(effLbl).left().padTop(2f).row();
             node.add(pip).left().padTop(2f);
 
+            node.setTouchable(Touchable.enabled);
             node.addListener(new ClickListener() {
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
