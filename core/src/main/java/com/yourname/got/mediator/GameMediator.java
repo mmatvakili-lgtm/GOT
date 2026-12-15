@@ -853,6 +853,11 @@ public void initiateGameSession(GameOfThrones game) {
 
     // ---- time freeze and checkpoints (presentation tools) ----
 
+    /** Presentation tools (freeze, checkpoints, skip days) exist only when the admin switches them on (default OFF). */
+    public boolean demoEnabled() {
+        return com.yourname.got.logic.Balance.BalanceConfig.integer("demo.enabled", 0, 0, 1) == 1;
+    }
+
     public boolean isTimeFrozen() {
         return com.yourname.got.logic.util.GameClock.isFrozen();
     }
@@ -860,6 +865,8 @@ public void initiateGameSession(GameOfThrones game) {
     /** Freezes the game at this very moment, or lets it run again from exactly where it stopped. */
     public Result toggleTimeFreeze() {
         if (currentGame == null) return new Result(false, "No game is running.");
+        // switched off: it may still RESUME a frozen game, never freeze one
+        if (!demoEnabled() && !com.yourname.got.logic.util.GameClock.isFrozen()) return new Result(false, "Presentation mode is off (admin panel).");
         boolean wasFrozen = com.yourname.got.logic.util.GameClock.isFrozen();
         if (wasFrozen) com.yourname.got.logic.util.GameClock.resume(currentGame);
         else com.yourname.got.logic.util.GameClock.freeze(currentGame);
@@ -870,6 +877,7 @@ public void initiateGameSession(GameOfThrones game) {
     /** Freezes the game and keeps a named copy of this exact moment. */
     public Result createCheckpoint(String label) {
         if (currentGame == null) return new Result(false, "No game is running.");
+        if (!demoEnabled()) return new Result(false, "Presentation mode is off (admin panel).");
         com.yourname.got.logic.util.GameClock.freeze(currentGame); // a checkpoint is always taken frozen, so it comes back frozen
         String file = GameFileUtility.saveCheckpoint(currentGame, label);
         if (file == null) return new Result(false, "The checkpoint could not be saved.");
@@ -886,6 +894,7 @@ public void initiateGameSession(GameOfThrones game) {
      */
     public Result skipGameDays(int days) {
         if (currentGame == null || currentUser == null) return new Result(false, "No game is running.");
+        if (!demoEnabled()) return new Result(false, "Presentation mode is off (admin panel).");
         if (currentGame.isFinished()) return new Result(false, "The game is already over.");
         if (days < 1 || days > 10) return new Result(false, "You can skip 1 to 10 days at a time.");
         GameUser me = currentGame.getUser(currentUser.getId());
@@ -927,6 +936,7 @@ public void initiateGameSession(GameOfThrones game) {
     /** Puts the game back to a checkpoint (frozen) and re-enters it. */
     public Result restoreCheckpoint(String fileName) {
         if (currentGame == null) return new Result(false, "No game is running.");
+        if (!demoEnabled()) return new Result(false, "Presentation mode is off (admin panel).");
         stopLoopManager();
         GameOfThrones restored = GameFileUtility.restoreCheckpoint(currentGame, fileName);
         if (restored == null) {

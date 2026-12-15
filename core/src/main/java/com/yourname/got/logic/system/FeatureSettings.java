@@ -26,7 +26,8 @@ public final class FeatureSettings {
         RESEARCH("Research Tree", "Technologies that permanently improve a kingdom."),
         DIPLOMACY("Diplomacy", "Peace treaties and alliances: players can agree not to attack each other."),
         AUTOPILOT("Absent Players", "A player who stays away for days is helped along a little so they do not fall far behind."),
-        LEVELS("Soldier Levels", "Infantry, Archers and Cavalry can be upgraded to level 3; a better Barrack trains faster and trains several at once.");
+        LEVELS("Soldier Levels", "Infantry, Archers and Cavalry can be upgraded to level 3; a better Barrack trains faster and trains several at once."),
+        DEMO("Presentation Mode", "Freeze time, checkpoints and skipping days. For presentations only: OFF by default so players cannot use it to cheat.");
 
         public final String title, summary;
         Group(String title, String summary) { this.title = title; this.summary = summary; }
@@ -141,7 +142,13 @@ public final class FeatureSettings {
             10, 500, 100, " %", NOW),
         new Spec(Group.LEVELS, "levels.time.percent", "Upgrade time",
             "100% = 3 minutes for level 2 and 6 minutes for level 3 at game speed 1.",
-            10, 500, 100, " %", NOW));
+            10, 500, 100, " %", NOW),
+
+        new Spec(Group.DEMO, "demo.enabled", "Presentation tools",
+            "Turns on Extra > Time Control and the F9 key: freeze the whole game at any moment, save and restore checkpoints "
+                + "(start, middle, final) and skip 1-10 game days. Keep this OFF in a real game: it lets a player stop time or jump ahead. "
+                + "Switching it off while time is frozen lets the game run again.",
+            0, 1, 0, "", NOW));
 
     private FeatureSettings() {}
 

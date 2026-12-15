@@ -365,7 +365,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         stage.addListener(new InputListener() {
             @Override
             public boolean keyDown(InputEvent event, int keycode) {
-                if (keycode == com.badlogic.gdx.Input.Keys.F9) {
+                if (keycode == com.badlogic.gdx.Input.Keys.F9 && (mediator.demoEnabled() || mediator.isTimeFrozen())) {
                     toggleFreeze();
                     return true;
                 }
@@ -3753,14 +3753,16 @@ private void addPortIconsToStage() {
     private void openExtraPanel() {
         Table content = new Table(skin);
         content.pad(20).defaults().width(300).height(50).space(15);
-        TextButton timeBtn = new TextButton(mediator.isTimeFrozen() ? "Time Control (FROZEN)" : "Time Control", skin);
-        timeBtn.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, Actor actor) {
-                openTimePanel();
-            }
-        });
-        content.add(timeBtn).row();
+        if (mediator.demoEnabled()) {
+            TextButton timeBtn = new TextButton(mediator.isTimeFrozen() ? "Time Control (FROZEN)" : "Time Control", skin);
+            timeBtn.addListener(new ChangeListener() {
+                @Override
+                public void changed(ChangeEvent event, Actor actor) {
+                    openTimePanel();
+                }
+            });
+            content.add(timeBtn).row();
+        }
         TextButton levelsBtn = new TextButton("Soldier Levels", skin);
         levelsBtn.addListener(new ChangeListener() {
             @Override
