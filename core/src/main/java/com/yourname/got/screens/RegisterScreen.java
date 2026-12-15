@@ -40,9 +40,11 @@ public class RegisterScreen extends ScreenAdapter implements GameMessageListener
         background = new Texture("images/background2.jpg");
         skin = UiTheme.loadSkin();
 
-        Table table = new Table();
-        table.setFillParent(true);
-        table.center();
+        Table root = new Table();
+        root.setFillParent(true);
+        root.center();
+        Table table = UiTheme.card(skin);
+        root.add(table);
 
         Label usernameLabel = new Label("Username:", skin);
         usernameField = new TextField("", skin);
@@ -57,12 +59,13 @@ public class RegisterScreen extends ScreenAdapter implements GameMessageListener
         confirmField.setPasswordMode(true);
         confirmField.setPasswordCharacter('*');
 
-        TextButton registerButton = new TextButton("Register", skin);
-        TextButton backButton = new TextButton("Back", skin);
+        TextButton registerButton = UiTheme.styled(skin, "Register", "primary");
+        TextButton backButton = UiTheme.styled(skin, "Back", "slate");
 
         messageLabel = new Label("", skin);
         messageLabel.setWrap(true);
-        messageLabel.setColor(1, 0, 0, 1);
+        messageLabel.setAlignment(com.badlogic.gdx.utils.Align.center);
+        messageLabel.setColor(UiTheme.BAD);
         mediator.setMessageListener(this);
 
         registerButton.addListener(new ClickListener() {
@@ -87,29 +90,33 @@ public class RegisterScreen extends ScreenAdapter implements GameMessageListener
             }
         });
 
+        Label heading = new Label("Create Account", skin, skin.has("heading", Label.LabelStyle.class) ? "heading" : "default");
+        heading.setFontScale(1.4f);
+        table.add(heading).padBottom(20).row();
+
         table.add(usernameLabel).left().padBottom(5);
         table.row();
-        table.add(usernameField).width(300).padBottom(10);
+        table.add(usernameField).width(376).padBottom(14);
         table.row();
 
         table.add(passwordLabel).left().padBottom(5);
         table.row();
-        table.add(passwordField).width(300).padBottom(10);
+        table.add(UiTheme.passwordRow(skin, passwordField, 300f)).padBottom(14);
         table.row();
 
         table.add(confirmLabel).left().padBottom(5);
         table.row();
-        table.add(confirmField).width(300).padBottom(20);
+        table.add(UiTheme.passwordRow(skin, confirmField, 300f)).padBottom(22);
         table.row();
 
-        table.add(registerButton).width(140).padBottom(10);
+        table.add(registerButton).width(200).height(44).padBottom(10);
         table.row();
-        table.add(backButton).width(140).padBottom(20);
+        table.add(backButton).width(200).height(44).padBottom(10);
         table.row();
 
-        table.add(messageLabel).width(300).colspan(2).padTop(10).row();
+        table.add(messageLabel).width(376).padTop(6).row();
 
-        stage.addActor(table);
+        stage.addActor(root);
     }
 
     @Override

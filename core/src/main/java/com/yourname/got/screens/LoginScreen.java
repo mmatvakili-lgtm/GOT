@@ -53,9 +53,11 @@ public class LoginScreen extends ScreenAdapter implements GameMessageListener {
         background = new Texture("images/background2.jpg");
         skin = UiTheme.loadSkin();
 
-        Table table = new Table();
-        table.setFillParent(true);
-        table.center();
+        Table root = new Table();
+        root.setFillParent(true);
+        root.center();
+        Table table = UiTheme.card(skin);
+        root.add(table);
 
 
         Label usernameLabel = new Label("Username:", skin);
@@ -69,17 +71,19 @@ public class LoginScreen extends ScreenAdapter implements GameMessageListener {
 
 
         messageLabel = new Label("", skin);
-        messageLabel.setColor(1, 0, 0, 1);
+        messageLabel.setWrap(true);
+        messageLabel.setAlignment(com.badlogic.gdx.utils.Align.center);
+        messageLabel.setColor(UiTheme.BAD);
 
 
-        TextButton loginButton = new TextButton("Login", skin);
+        TextButton loginButton = UiTheme.styled(skin, "Login", "primary");
 
 
-        TextButton registerButton = new TextButton("Register", skin);
+        TextButton registerButton = UiTheme.styled(skin, "Register", "gold");
         mediator.setMessageListener(this);
 
 
-        TextButton adminButton = new TextButton("Admin", skin);
+        TextButton adminButton = UiTheme.styled(skin, "Admin", "slate");
 
         this.game.getMusicManager().playMusic("login_intro");
 
@@ -111,27 +115,31 @@ public class LoginScreen extends ScreenAdapter implements GameMessageListener {
             }
         });
 
+        Label heading = new Label("Game of Thrones", skin, skin.has("heading", Label.LabelStyle.class) ? "heading" : "default");
+        heading.setFontScale(1.4f);
+        table.add(heading).padBottom(20).row();
+
         table.add(usernameLabel).left().padBottom(5);
         table.row();
-        table.add(usernameField).width(300).padBottom(20);
+        table.add(usernameField).width(376).padBottom(18);
         table.row();
 
         table.add(passwordLabel).left().padBottom(5);
         table.row();
-        table.add(passwordField).width(300).padBottom(20);
+        table.add(UiTheme.passwordRow(skin, passwordField, 300f)).padBottom(22);
         table.row();
 
-        table.add(loginButton).width(140).padBottom(10);
+        table.add(loginButton).width(200).height(44).padBottom(10);
         table.row();
-        table.add(registerButton).width(140).padBottom(20);
-        table.row();
-
-        table.add(messageLabel).colspan(2).center().padTop(10);
+        table.add(registerButton).width(200).height(44).padBottom(10);
         table.row();
 
-        table.add(adminButton).bottom().width(80).height(50).pad(10);
+        table.add(messageLabel).width(376).center().padTop(6);
         table.row();
-        stage.addActor(table);
+
+        table.add(adminButton).width(90).height(38).padTop(10);
+        table.row();
+        stage.addActor(root);
 
         stage.addListener(new InputListener() {
             @Override
@@ -167,7 +175,7 @@ public class LoginScreen extends ScreenAdapter implements GameMessageListener {
         passwordField.getStyle().fontColor = Color.BLACK;
 
         content.add(infoLabel).row();
-        content.add(passwordField).width(300).padTop(10).row();
+        content.add(UiTheme.passwordRow(skin, passwordField, 300f)).padTop(10).row();
 
         // --- Buttons ---
         TextButton confirmButton = new TextButton("Confirm", skin);
