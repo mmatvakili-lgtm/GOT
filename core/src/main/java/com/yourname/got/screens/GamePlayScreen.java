@@ -3652,6 +3652,13 @@ private void addPortIconsToStage() {
     private boolean guideChipDismissed;
     private String guideChipShownFor = "";
 
+    private TextButton chipButton(String text, String style) {
+        if (skin.has(style, TextButton.TextButtonStyle.class)) return new TextButton(text, skin, style);
+        TextButton b = new TextButton(text, skin);
+        b.getLabel().setColor(Color.BLACK);
+        return b;
+    }
+
     private void buildGuideChip() {
         guideChip = new Table(skin);
         try {
@@ -3661,14 +3668,14 @@ private void addPortIconsToStage() {
         guideChipLabel = new Label("", skin);
         guideChipLabel.setColor(new Color(0.95f, 0.78f, 0.30f, 1f));
         guideChipLabel.setFontScale(0.9f);
-        guideChipShow = UiTheme.styled(skin, "Show me", "gold");
+        guideChipShow = chipButton("Show me", "gold");
         guideChipShow.addListener(new ChangeListener() {
             @Override public void changed(ChangeEvent event, Actor actor) {
                 com.yourname.got.logic.system.Tutorial.Step n = com.yourname.got.logic.system.Tutorial.next(mediator.getCurrentKingdomForGuide());
                 if (n != null) showTutorialStep(n);
             }
         });
-        TextButton close = UiTheme.styled(skin, "x", "slate");
+        TextButton close = chipButton("x", "gold");
         close.addListener(new ChangeListener() {
             @Override public void changed(ChangeEvent event, Actor actor) { guideChipDismissed = true; updateGuideChip(); }
         });
