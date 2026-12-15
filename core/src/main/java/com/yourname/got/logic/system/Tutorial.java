@@ -16,11 +16,16 @@ public final class Tutorial {
 
     public static final class Step {
         public final String title, why, how;
+        /** Where the guide's "Show me" button leads: newBuilding, overhaul, train, research, diplomacy. */
+        public String action = "";
+        /** The thing to look for in that window (a building name, for instance). */
+        public String target = "";
         private final Predicate<Kingdom> done;
         private final boolean optionalFeature;
         Step(String title, String why, String how, Predicate<Kingdom> done, boolean optionalFeature) {
             this.title = title; this.why = why; this.how = how; this.done = done; this.optionalFeature = optionalFeature;
         }
+        Step go(String action, String target) { this.action = action; this.target = target; return this; }
         public boolean isDone(Kingdom k) { return k != null && done.test(k); }
     }
 
@@ -29,39 +34,39 @@ public final class Tutorial {
         s.add(new Step("Build your first mine",
             "Mines produce wood, stone, coin and food. Everything you build or train costs these resources.",
             "Right menu > New Building > Mine. The first mine of each kind is free.",
-            k -> k.getMines().getSize() > 0, false));
+            k -> k.getMines().getSize() > 0, false).go("newBuilding", "Mine"));
         s.add(new Step("Build a storage",
             "Without a storage the resources you produce have nowhere to be kept. It also sets how much you can hold.",
             "Right menu > New Building > Storage. The first storage of each kind is free.",
-            k -> k.getStorages().getSize() > 0, false));
+            k -> k.getStorages().getSize() > 0, false).go("newBuilding", "Storage"));
         s.add(new Step("Upgrade the castle to level 3",
             "Barracks and Camps need castle level 3. A higher castle also unlocks stronger buildings.",
             "Right menu > Overhaul > Castle. Upgrading takes time and resources.",
-            k -> k.getCastle() != null && k.getCastle().getLevel() >= 3, false));
+            k -> k.getCastle() != null && k.getCastle().getLevel() >= 3, false).go("overhaul", "Castle"));
         s.add(new Step("Build a Camp",
             "A Camp is where soldiers live. Your army size is limited by your Camp capacity.",
             "Right menu > New Building > Camp (needs castle level 3).",
-            k -> k.countBuildingsOfType("Camp") > 0, false));
+            k -> k.countBuildingsOfType("Camp") > 0, false).go("newBuilding", "Camp"));
         s.add(new Step("Build a Barrack",
             "The Barrack trains soldiers. Without it you cannot grow an army.",
             "Right menu > New Building > Barrack (needs castle level 3).",
-            k -> k.countBuildingsOfType("Barrack") > 0, false));
+            k -> k.countBuildingsOfType("Barrack") > 0, false).go("newBuilding", "Barrack"));
         s.add(new Step("Train your first soldiers",
             "Soldiers defend you and fight in attacks. Training takes time and costs resources.",
             "Right menu > Train Soldiers, choose a type and how many.",
-            k -> k.getOwnedSoldierCount() > 0, false));
+            k -> k.getOwnedSoldierCount() > 0, false).go("train", "Infantry"));
         s.add(new Step("Build a defensive tower",
             "Towers shoot at attackers and make your kingdom much harder to beat.",
             "Right menu > New Building > Defensive Tower.",
-            k -> k.countBuildingsOfType("DefensiveTower") > 0, false));
+            k -> k.countBuildingsOfType("DefensiveTower") > 0, false).go("newBuilding", "Defensive Tower"));
         s.add(new Step("Learn a technology",
             "Research gives permanent bonuses such as more production, stronger soldiers or bigger storage.",
             "Right menu > Extra > Research Tree. Pick one and press Start.",
-            k -> k.getResearch().completedLevels() > 0, true));
+            k -> k.getResearch().completedLevels() > 0, true).go("research", ""));
         s.add(new Step("Make a pact with another player",
             "A peace treaty or alliance keeps you safe from that player's attacks.",
             "Right menu > Extra > Diplomacy. Offer peace or an alliance.",
-            Tutorial::hasPact, true));
+            Tutorial::hasPact, true).go("diplomacy", ""));
         return s;
     }
 
