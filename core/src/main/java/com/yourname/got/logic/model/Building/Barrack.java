@@ -54,12 +54,15 @@ public class Barrack extends Building implements Serializable {
         owner.detuctResources(woodCost, 0, coinCost, foodCost);
 
         MyLinkedList<TrainingTask> queue = owner.getTrainingQueue();
+        // One training place per Barrack level: a new soldier starts when the one that is N places earlier in the queue
+        // is done (N = 1 is the old "one after the other").
+        int places = com.yourname.got.logic.model.Army.SoldierLevels.trainingPlaces(owner);
         long startTime;
-        if (queue.isEmpty()) {
+        if (queue.size() < places) {
             startTime = com.yourname.got.logic.util.GameClock.now();
         } else {
-            TrainingTask lastTask = queue.getTail().data;
-            startTime = lastTask.getStartMillis() + lastTask.getRequireMillies();
+            TrainingTask blocking = queue.get(queue.size() - places);
+            startTime = blocking.getStartMillis() + blocking.getRequireMillies();
         }
 
         // سازنده دقیقاً با پارامترهای TrainingTask شما تنظیم شده است
@@ -90,15 +93,19 @@ public class Barrack extends Building implements Serializable {
                 }
             }
 
-            if (task.isCompleted()) {
-                Result result = task.finishTraining();
+            // With several training places more than one soldier can be ready: finish every completed task.
+            java.util.List<TrainingTask> snapshot = new java.util.ArrayList<>();
+            for (TrainingTask t : queue) snapshot.add(t);
+            for (TrainingTask t : snapshot) {
+                if (!t.isCompleted()) continue;
+                Result result = t.finishTraining();
                 if (doneByType == null) doneByType = new java.util.EnumMap<>(com.yourname.got.logic.enums.SoldierType.class);
                 if (firstPendingMillis == 0L) firstPendingMillis = com.yourname.got.logic.util.GameClock.now();
-                if (result.isSuccess()) doneByType.merge(task.getType(), 1, Integer::sum);
+                if (result.isSuccess()) doneByType.merge(t.getType(), 1, Integer::sum);
                 else refusedCount++;
 
                 // Always remove the finished task (a refused one was refunded by finishTraining).
-                queue.remove(task);
+                queue.remove(t);
             }
         }
 

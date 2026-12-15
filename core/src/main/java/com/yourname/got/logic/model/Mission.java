@@ -993,12 +993,18 @@ public class Mission implements Serializable {
         return com.yourname.got.logic.research.Research.multiplier(user.getKingdom(), effect);
     }
 
+    /** Soldier-level bonus (1.0 at level 1) of this unit's type for this player's kingdom. */
+    private static double levelOf(GameUser user, SoldierUnit u) {
+        if (user == null || user.getKingdom() == null || u == null) return 1.0;
+        return com.yourname.got.logic.model.Army.SoldierLevels.multiplier(user.getKingdom(), u.getType());
+    }
+
     private int calculateRowBasedAttackPower(SoldierUnit[] units) {
         double power = 0;
         int row = 0;
         for (SoldierUnit u : units) {
             if (u != null && u.getCount() > 0) {
-                power += u.getTotalAttackPower() * Math.pow(rowEfficiency(), row++);
+                power += u.getTotalAttackPower() * levelOf(attacker, u) * Math.pow(rowEfficiency(), row++);
             }
         }
         return (int) (power * researchOf(attacker, com.yourname.got.logic.research.Effect.ATTACK));
@@ -1007,9 +1013,9 @@ public class Mission implements Serializable {
     private int calculateTotalAttackPower(MyLinkedList<SoldierUnit> units) {
         SoldierUnit[] arr = new SoldierUnit[units.size()];
         units.fillArray(arr);
-        int power = 0;
+        double power = 0;
         for (SoldierUnit u : arr) {
-            if (u != null && u.getCount() > 0) power += u.getTotalAttackPower();
+            if (u != null && u.getCount() > 0) power += u.getTotalAttackPower() * levelOf(defender, u);
         }
         return (int) (power * researchOf(defender, com.yourname.got.logic.research.Effect.ATTACK));
     }
@@ -1032,10 +1038,15 @@ public class Mission implements Serializable {
         // "Forge" / "Bulwark": tougher soldiers take less damage (the attackers' own bonus when they are the ones hit).
         double toughness = researchOf(units == troopsAttacker ? attacker : defender, com.yourname.got.logic.research.Effect.HEALTH);
         if (toughness > 1.0 && damage < 9_000_000) damage = (int) Math.ceil(damage / toughness);
+        GameUser owner = units == troopsAttacker ? attacker : defender;
         for (SoldierUnit u : units) {
             if (damage <= 0) break;
             if (u != null && u.getCount() > 0) {
-                damage = u.getTotalDamage(damage);
+                // a higher soldier level means the same blow does less damage to this type
+                double lm = levelOf(owner, u);
+                int scaled = lm > 1.0 ? (int) Math.ceil(damage / lm) : damage;
+                int left = u.getTotalDamage(scaled);
+                damage = (lm > 1.0 && left > 0) ? (int) Math.floor(left * lm) : left;
             }
         }
     }
