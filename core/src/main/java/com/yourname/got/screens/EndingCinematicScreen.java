@@ -517,8 +517,11 @@ public class EndingCinematicScreen implements Screen {
         addHeaderCell(board, "Rank");
         addHeaderCell(board, "Player");
         addHeaderCell(board, "Score");
+        addHeaderCell(board, "Attacks (won)");
+        addHeaderCell(board, "Attacked");
         addHeaderCell(board, "Status");
         board.row();
+        java.util.Map<String, int[]> battles = mediator.battleStatsByPlayer();
 
         for (PlayerResult r : record.getPlayerResults()) {
             Label statusLbl = new Label(r.getStatus().toString(), skin);
@@ -529,6 +532,9 @@ public class EndingCinematicScreen implements Screen {
             board.add(new Label("#" + r.getFinalRank(), skin)).pad(8f);
             board.add(name).pad(8f);
             board.add(new Label(String.valueOf(r.getScore()), skin)).pad(8f);
+            int[] b = battles.get(r.getUsername());
+            board.add(new Label(b == null ? "-" : b[0] + " (" + b[1] + ")", skin)).pad(8f);
+            board.add(new Label(b == null ? "-" : String.valueOf(b[2]), skin)).pad(8f);
             board.add(statusLbl).pad(8f).row();
         }
 
