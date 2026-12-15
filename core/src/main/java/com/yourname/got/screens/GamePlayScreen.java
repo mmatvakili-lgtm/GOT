@@ -362,6 +362,7 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         frozenBanner.setTouchable(Touchable.disabled);
         frozenBanner.setVisible(false);
         stage.addActor(frozenBanner);
+        buildGuideChip();
         stage.addListener(new InputListener() {
             @Override
             public boolean keyDown(InputEvent event, int keycode) {
@@ -3644,6 +3645,58 @@ private void addPortIconsToStage() {
 
     private Label frozenBanner;
 
+    // "Next step" reminder of the beginner's guide on the HUD: the next open step, a Show me button and a close button.
+    private Table guideChip;
+    private Label guideChipLabel;
+    private TextButton guideChipShow;
+    private boolean guideChipDismissed;
+    private String guideChipShownFor = "";
+
+    private void buildGuideChip() {
+        guideChip = new Table(skin);
+        try {
+            guideChip.setBackground(skin.newDrawable("white", new Color(0.08f, 0.09f, 0.13f, 0.88f)));
+        } catch (RuntimeException ignored) { }
+        guideChip.pad(6f, 12f, 6f, 8f);
+        guideChipLabel = new Label("", skin);
+        guideChipLabel.setColor(new Color(0.95f, 0.78f, 0.30f, 1f));
+        guideChipLabel.setFontScale(0.9f);
+        guideChipShow = UiTheme.styled(skin, "Show me", "gold");
+        guideChipShow.addListener(new ChangeListener() {
+            @Override public void changed(ChangeEvent event, Actor actor) {
+                com.yourname.got.logic.system.Tutorial.Step n = com.yourname.got.logic.system.Tutorial.next(mediator.getCurrentKingdomForGuide());
+                if (n != null) showTutorialStep(n);
+            }
+        });
+        TextButton close = UiTheme.styled(skin, "x", "slate");
+        close.addListener(new ChangeListener() {
+            @Override public void changed(ChangeEvent event, Actor actor) { guideChipDismissed = true; updateGuideChip(); }
+        });
+        guideChip.add(guideChipLabel).padRight(10f);
+        guideChip.add(guideChipShow).width(90f).height(30f).padRight(6f);
+        guideChip.add(close).width(30f).height(30f);
+        guideChip.pack();
+        guideChip.setTouchable(Touchable.childrenOnly);
+        guideChip.setVisible(false);
+        stage.addActor(guideChip);
+    }
+
+    private void updateGuideChip() {
+        if (guideChip == null) return;
+        com.yourname.got.logic.system.Tutorial.Step n = guideChipDismissed ? null
+            : com.yourname.got.logic.system.Tutorial.next(mediator.getCurrentKingdomForGuide());
+        if (n == null) { guideChip.setVisible(false); return; }
+        String text = "Next: " + n.title;
+        if (!text.equals(guideChipShownFor)) {
+            guideChipShownFor = text;
+            guideChipLabel.setText(text);
+            guideChipShow.setVisible(!n.action.isEmpty());
+            guideChip.pack();
+            guideChip.setPosition(stage.getWidth() / 2f - guideChip.getWidth() / 2f, stage.getHeight() - 52f - guideChip.getHeight());
+        }
+        guideChip.setVisible(true);
+    }
+
     private void toggleFreeze() {
         Result r = mediator.toggleTimeFreeze();
         if (r.isSuccess()) addSystem(r.getMessage()); else addError(r.getMessage());
@@ -4640,6 +4693,7 @@ public void render(float delta) {
             updateGameMusic();
             updateAtmosphere(); // آپدیت رنگ محیط
             updateFrozenBanner();
+            updateGuideChip();
         } catch (RuntimeException e) {
             long now = System.currentTimeMillis();
             if (now - lastRefreshErrorLog > 10000L) {
