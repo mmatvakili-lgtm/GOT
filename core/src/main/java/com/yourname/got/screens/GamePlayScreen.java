@@ -3758,6 +3758,14 @@ private void addPortIconsToStage() {
             }
         });
         content.add(timeBtn).row();
+        TextButton levelsBtn = new TextButton("Soldier Levels", skin);
+        levelsBtn.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                openWindow("Soldier Levels", new SoldierLevelsPanel(skin, mediator));
+            }
+        });
+        content.add(levelsBtn).row();
         TextButton researchBtn = new TextButton("Research Tree", skin);
         researchBtn.addListener(new ChangeListener() {
             @Override

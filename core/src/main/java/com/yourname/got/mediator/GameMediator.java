@@ -1713,6 +1713,19 @@ public void initiateGameSession(GameOfThrones game) {
         return r;
     }
 
+    public int getCurrentGameSpeed() {
+        return currentGame == null ? 1 : currentGame.getSpeed();
+    }
+
+    /** Soldier levels: starts the next level of a soldier type for the current player (saved at once). */
+    public Result soldierLevelUpgrade(SoldierType type) {
+        if (currentUser == null || currentUser.getKingdom() == null) return new Result(false, "No kingdom.");
+        int speed = currentGame != null ? currentGame.getSpeed() : 1;
+        Result r = com.yourname.got.logic.model.Army.SoldierLevels.startUpgrade(currentUser.getKingdom(), type, speed);
+        if (r.isSuccess() && currentGame != null) GameFileUtility.saveFullGameState(currentGame);
+        return r;
+    }
+
     /** The current player's kingdom for the beginner's guide (null when no game is running). */
     public Kingdom getCurrentKingdomForGuide() {
         if (isGameStateInvalid()) return null;

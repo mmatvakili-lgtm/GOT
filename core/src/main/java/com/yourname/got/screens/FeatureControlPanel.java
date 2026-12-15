@@ -35,7 +35,7 @@ public class FeatureControlPanel extends Table {
     private static final Color WARN = new Color(0.95f, 0.65f, 0.20f, 1f);
     private static final Color MUTED = new Color(0.66f, 0.69f, 0.76f, 1f);
 
-    private enum Page { OVERVIEW, BOTS, EVENTS, RESEARCH, DIPLOMACY, AUTOPILOT }
+    private enum Page { OVERVIEW, BOTS, EVENTS, RESEARCH, DIPLOMACY, AUTOPILOT, LEVELS }
 
     private final Skin skin;
     private final GameMediator mediator;
@@ -73,6 +73,7 @@ public class FeatureControlPanel extends Table {
             case RESEARCH -> value("research.enabled") == 1;
             case DIPLOMACY -> value("diplomacy.enabled") == 1;
             case AUTOPILOT -> value("afk.enabled") == 1;
+            case LEVELS -> value("levels.enabled") == 1;
         };
     }
 
@@ -83,11 +84,12 @@ public class FeatureControlPanel extends Table {
             case RESEARCH -> new Color(0.72f, 0.52f, 0.98f, 1f);
             case DIPLOMACY -> new Color(0.40f, 0.85f, 0.55f, 1f);
             case AUTOPILOT -> new Color(0.95f, 0.55f, 0.45f, 1f);
+            case LEVELS -> new Color(0.95f, 0.82f, 0.35f, 1f);
         };
     }
 
     private static Group groupOf(Page p) {
-        return switch (p) { case BOTS -> Group.BOTS; case EVENTS -> Group.EVENTS; case RESEARCH -> Group.RESEARCH; case DIPLOMACY -> Group.DIPLOMACY; case AUTOPILOT -> Group.AUTOPILOT; default -> null; };
+        return switch (p) { case BOTS -> Group.BOTS; case EVENTS -> Group.EVENTS; case RESEARCH -> Group.RESEARCH; case DIPLOMACY -> Group.DIPLOMACY; case AUTOPILOT -> Group.AUTOPILOT; case LEVELS -> Group.LEVELS; default -> null; };
     }
 
     // ------------------------------------------------------------------ building blocks
@@ -210,6 +212,7 @@ public class FeatureControlPanel extends Table {
         side.add(navItem(Group.RESEARCH.title, Group.RESEARCH, Page.RESEARCH)).growX().height(44f).padBottom(6f).row();
         side.add(navItem(Group.DIPLOMACY.title, Group.DIPLOMACY, Page.DIPLOMACY)).growX().height(44f).padBottom(6f).row();
         side.add(navItem(Group.AUTOPILOT.title, Group.AUTOPILOT, Page.AUTOPILOT)).growX().height(44f).padBottom(14f).row();
+        side.add(navItem(Group.LEVELS.title, Group.LEVELS, Page.LEVELS)).growX().height(44f).padBottom(14f).row();
         side.add(text("Saved in balance.properties next to the game. Bots join when a new game starts; everything else "
             + "takes effect immediately.", 0.6f, MUTED)).width(200f).row();
         return side;
@@ -258,7 +261,7 @@ public class FeatureControlPanel extends Table {
     }
 
     private static Page pageOf(Group g) {
-        return switch (g) { case BOTS -> Page.BOTS; case EVENTS -> Page.EVENTS; case RESEARCH -> Page.RESEARCH; case DIPLOMACY -> Page.DIPLOMACY; case AUTOPILOT -> Page.AUTOPILOT; };
+        return switch (g) { case BOTS -> Page.BOTS; case EVENTS -> Page.EVENTS; case RESEARCH -> Page.RESEARCH; case DIPLOMACY -> Page.DIPLOMACY; case AUTOPILOT -> Page.AUTOPILOT; case LEVELS -> Page.LEVELS; };
     }
 
     private void setMaster(Group g, boolean on) {
@@ -268,6 +271,7 @@ public class FeatureControlPanel extends Table {
             case RESEARCH -> stage("research.enabled", on ? 1 : 0);
             case DIPLOMACY -> stage("diplomacy.enabled", on ? 1 : 0);
             case AUTOPILOT -> stage("afk.enabled", on ? 1 : 0);
+            case LEVELS -> stage("levels.enabled", on ? 1 : 0);
         }
         render();
     }
@@ -297,8 +301,8 @@ public class FeatureControlPanel extends Table {
         boolean masterOn = groupOn(g);
         for (Spec s : FeatureSettings.SPEC) {
             if (s.group != g) continue;
-            boolean isMaster = s.key.equals("bots.count") || s.key.equals("events.enabled") || s.key.equals("research.enabled") || s.key.equals("diplomacy.enabled") || s.key.equals("afk.enabled");
-            if (s.key.equals("events.enabled") || s.key.equals("research.enabled") || s.key.equals("diplomacy.enabled") || s.key.equals("afk.enabled")) continue; // the big switch above is that setting
+            boolean isMaster = s.key.equals("bots.count") || s.key.equals("events.enabled") || s.key.equals("research.enabled") || s.key.equals("diplomacy.enabled") || s.key.equals("afk.enabled") || s.key.equals("levels.enabled");
+            if (s.key.equals("events.enabled") || s.key.equals("research.enabled") || s.key.equals("diplomacy.enabled") || s.key.equals("afk.enabled") || s.key.equals("levels.enabled")) continue; // the big switch above is that setting
             content.add(settingRow(s, masterOn || isMaster, accent)).width(790f).padBottom(6f).row();
         }
         content.add(button("Reset this page to defaults", () -> {
@@ -324,6 +328,10 @@ public class FeatureControlPanel extends Table {
                 + "in Economy, Military and Defense, up to 3 levels each, with prerequisites and castle-level requirements. "
                 + "Bonuses are permanent percentages (production, storage, training and march speed, attack, toughness, loot, towers). "
                 + "Switching research off stops all bonuses; learned technologies are kept for when it is switched on again.";
+            case LEVELS -> "Extra > Soldier Levels lets a player upgrade Infantry, Archers and Cavalry (each separately) to level 2 and 3 for resources and time. "
+                + "A level needs a Barrack of the same level. Every level adds the bonus below to attack power and toughness of all soldiers of that type. "
+                + "The Barrack level itself also speeds training up (+10% per level) and gives one more training place per level. "
+                + "Level 1 and a level 1 Barrack behave exactly as before; switching this off returns to the old rules without losing any levels.";
             case AUTOPILOT -> "If a player has been away from the game for the number of game days set below, the game quietly looks after their "
                 + "kingdom so they are not far behind when they return: mines and buildings keep working, one building is started per day "
                 + "and a few soldiers are trained, under exactly the rules and costs a player has. It stops after the maximum number of days, "
@@ -358,6 +366,7 @@ public class FeatureControlPanel extends Table {
             case RESEARCH -> new String[]{"Off", "Fast", "Normal", "Slow"};
             case DIPLOMACY -> new String[]{"Off", "Short", "Normal", "Long"};
             case AUTOPILOT -> new String[]{"Off", "Light", "Normal", "Strong"};
+            case LEVELS -> new String[]{"Off", "Mild", "Normal", "Strong"};
         };
     }
 
@@ -381,6 +390,14 @@ public class FeatureControlPanel extends Table {
                     case "Gentle" -> { m.put("events.enabled", 1); m.put("events.chance.percent", 8); m.put("events.effect.percent", 5); }
                     case "Normal" -> { m.put("events.enabled", 1); m.put("events.chance.percent", 15); m.put("events.effect.percent", 10); }
                     default -> { m.put("events.enabled", 1); m.put("events.chance.percent", 35); m.put("events.effect.percent", 25); }
+                }
+            }
+            case LEVELS -> {
+                switch (name) {
+                    case "Off" -> m.put("levels.enabled", 0);
+                    case "Mild" -> { m.put("levels.enabled", 1); m.put("levels.bonus.percent", 8); }
+                    case "Normal" -> { m.put("levels.enabled", 1); m.put("levels.bonus.percent", 15); }
+                    default -> { m.put("levels.enabled", 1); m.put("levels.bonus.percent", 25); }
                 }
             }
             case AUTOPILOT -> {
@@ -475,6 +492,11 @@ public class FeatureControlPanel extends Table {
                 if (value("events.enabled") == 0) return "no seasonal events happen.";
                 return "about " + value("events.chance.percent") + "% of game days bring an event worth " + value("events.effect.percent")
                     + "% of storage, the same for every kingdom.";
+            }
+            case LEVELS -> {
+                if (value("levels.enabled") == 0) return "soldiers have no levels and every Barrack works the same.";
+                return "each soldier level adds " + value("levels.bonus.percent") + "% attack and toughness (level 3 = +" + 2 * value("levels.bonus.percent")
+                    + "%); a better Barrack trains faster and trains several at once.";
             }
             case AUTOPILOT -> {
                 if (value("afk.enabled") == 0) return "absent players are left alone until they come back.";

@@ -24,7 +24,8 @@ public class TrainingTask implements Serializable {
         this.type = type;
         this.startMillis = startMillis;
         double realMinutes = type.buildTimeMinutes / gameSpeed
-            / com.yourname.got.logic.research.Research.multiplier(kingdom, com.yourname.got.logic.research.Effect.TRAIN_SPEED);
+            / com.yourname.got.logic.research.Research.multiplier(kingdom, com.yourname.got.logic.research.Effect.TRAIN_SPEED)
+            / SoldierLevels.trainSpeed(kingdom); // a better Barrack trains faster (1.0 at level 1)
         this.requiredMillis = (long)(realMinutes * 60 * 1000);
         this.kingdom = kingdom;
         GameLog.info(this);
