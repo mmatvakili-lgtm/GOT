@@ -969,6 +969,12 @@ public class GameOfThrones implements Serializable {
 
 
 
+    // A game object that was replaced by a restored checkpoint. It must never be saved again (it would overwrite the
+    // restored files). Transient: not part of the save file.
+    private transient volatile boolean retired;
+    public boolean isRetired() { return retired; }
+    public void setRetired(boolean r) { this.retired = r; }
+
     public long getClockOffset() { return clockOffset == null ? 0L : clockOffset; }
     public Long getClockFrozenAt() { return clockFrozenAt; }
     public void setClockState(long offset, Long frozenAt) { this.clockOffset = offset; this.clockFrozenAt = frozenAt; }

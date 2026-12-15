@@ -190,7 +190,7 @@ public class GameFileUtility {
         return new File(GAME_FOLDER + File.separator + "game_" + game.getId() + File.separator + "checkpoints");
     }
 
-    private static File mainSaveFile(GameOfThrones game) {
+    public static File mainSaveFile(GameOfThrones game) {
         return new File(GAME_FOLDER + File.separator + "game_" + game.getId() + File.separator + game.getName() + "_" + game.getId() + ".ser");
     }
 
@@ -255,11 +255,16 @@ public class GameFileUtility {
         if (!cp.exists()) return null;
         GameOfThrones loaded = readGameFile(cp);
         if (loaded == null) return null;
+        // The running game is replaced: from now on nothing may save it (a late save of the old game, e.g. when its
+        // screen closes, would overwrite the restored game and its players' files).
+        game.setRetired(true);
+        if (pendingSave == game) pendingSave = null;
         try {
             File target = mainSaveFile(game);
             java.nio.file.Files.copy(cp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             return loaded;
         } catch (IOException | RuntimeException e) {
+            game.setRetired(false); // nothing was replaced, the old game carries on
             GameLog.error("Could not restore the checkpoint: " + e.getMessage());
             return null;
         }
@@ -482,6 +487,7 @@ public class GameFileUtility {
     }
 
     public static void updateGame(GameOfThrones game) {
+        if (game == null || game.isRetired()) return;
         String folder = "game_" + game.getId();
         String newPath = GAME_FOLDER + File.separator + folder + File.separator + game.getName() + "_" + game.getId() + ".ser";
         File gameFile = new File(newPath);
@@ -570,7 +576,7 @@ public class GameFileUtility {
     private static GameOfThrones pendingSave = null;
 
     public static synchronized void saveFullGameStateSoon(GameOfThrones game) {
-        if (game == null) return;
+        if (game == null || game.isRetired()) return;
         if (System.currentTimeMillis() - lastFullSaveMillis >= 2000) {
             saveFullGameState(game);
         } else {
@@ -579,6 +585,7 @@ public class GameFileUtility {
     }
 
     public static synchronized void flushPendingSave() {
+        if (pendingSave != null && pendingSave.isRetired()) pendingSave = null;
         if (pendingSave != null) {
             saveFullGameState(pendingSave);
         }
@@ -587,6 +594,10 @@ public class GameFileUtility {
     public static void saveFullGameState(GameOfThrones game) {
         if (game == null) {
             GameLog.error("خطا: تلاش برای ذخیره یک بازی null.");
+            return;
+        }
+        if (game.isRetired()) { // replaced by a restored checkpoint: saving it would undo the restore
+            synchronized (GameFileUtility.class) { if (pendingSave == game) pendingSave = null; }
             return;
         }
         lastFullSaveMillis = System.currentTimeMillis();

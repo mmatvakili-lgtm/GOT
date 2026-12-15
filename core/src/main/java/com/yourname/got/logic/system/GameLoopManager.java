@@ -101,6 +101,7 @@ public class GameLoopManager extends Thread {
     /** One game tick. Always runs on a single thread (see class comment). */
     private void tick() {
         // A frozen game does nothing at all: the clock does not move, so there is nothing to advance.
+        if (game.isRetired()) return; // replaced by a restored checkpoint: this old game must not change anything any more
         if (com.yourname.got.logic.util.GameClock.isFrozen()) {
             // presentation mode was switched off by the admin: a game left frozen runs again
             if (com.yourname.got.logic.Balance.BalanceConfig.integer("demo.enabled", 0, 0, 1) == 1) return;
