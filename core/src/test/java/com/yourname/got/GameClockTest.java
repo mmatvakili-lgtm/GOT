@@ -117,6 +117,31 @@ class GameClockTest {
     }
 
     @Test
+    void restoredCheckpointIsNeverOverwrittenByTheOldGame() throws Exception {
+        TestWorld.reset(true);
+        GameUser u1 = new GameUser("alice", "1234", 1), u2 = new GameUser("bob", "1234", 2);
+        GameOfThrones g = new GameOfThrones("retire", 1, u1);
+        g.addPlayer(u2);
+        g.startGame();
+        GameClock.freeze(g);
+        String file = GameFileUtility.saveCheckpoint(g, "Start");
+        GameOfThrones restored = GameFileUtility.restoreCheckpoint(g, file);
+        Check.that(restored != null, "restored");
+        Check.that(g.isRetired() && !restored.isRetired(), "the old game is retired, the restored one is not");
+        java.io.File main = GameFileUtility.mainSaveFile(g);
+        byte[] bytes = java.nio.file.Files.readAllBytes(main.toPath());
+        GameFileUtility.saveFullGameStateSoon(g);
+        GameFileUtility.flushPendingSave();
+        GameFileUtility.saveFullGameState(g);
+        GameFileUtility.updateGame(g);
+        Check.that(java.util.Arrays.equals(bytes, java.nio.file.Files.readAllBytes(main.toPath())), "the old game cannot overwrite the restored save");
+        GameFileUtility.saveFullGameState(restored);
+        Check.that(GameFileUtility.listCheckpoints(restored).contains(file), "the restored game still has its checkpoints");
+        GameClock.reset();
+        Check.assertAll();
+    }
+
+    @Test
     void autopilotHelpsOnlyAbsentPlayersWhenSwitchedOn() throws Exception {
         TestWorld.reset(true);
         File f = new File("balance.properties");

@@ -4759,15 +4759,9 @@ public void render(float delta) {
 
         // --- اصلاح حیاتی برای جلوگیری از کرش ---
         // اول کش را پاک می‌کنیم، اما مواظب هستیم tileTexture را پاک نکنیم
-        for (TextureRegionDrawable drawable : buildingDrawableCache.values()) {
-            if (drawable.getRegion() != null && drawable.getRegion().getTexture() != null) {
-                Texture t = drawable.getRegion().getTexture();
-                // فقط اگر این تکسچر، tileTexture اصلی "نیست"، آن را پاک کن
-                if (t != tileTexture) {
-                    t.dispose();
-                }
-            }
-        }
+        // The building pictures belong to the shared cache in GameFileUtility (it releases them when the player leaves
+        // the game). Disposing them here left DISPOSED textures in that cache, so the next game screen (after a
+        // checkpoint restore, for instance) drew every building as a black tile.
         buildingDrawableCache.clear();
 
         // در آخر، خود tileTexture را با خیال راحت پاک می‌کنیم
