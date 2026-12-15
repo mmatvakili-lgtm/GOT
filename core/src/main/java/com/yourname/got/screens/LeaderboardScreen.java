@@ -41,11 +41,13 @@ public class LeaderboardScreen implements Screen {
     }
 
     private void createUI() {
-        Table root = new Table();
-        root.setFillParent(true);
-        stage.addActor(root);
+        Table outer = new Table();
+        outer.setFillParent(true);
+        stage.addActor(outer);
+        Table root = UiTheme.card(skin);
+        outer.add(root);
 
-        Label title = new Label("Leaderboard", skin, "title");
+        Label title = new Label("Leaderboard", skin, skin.has("heading", Label.LabelStyle.class) ? "heading" : "title");
         title.setFontScale(1.5f);
 
         Table list = new Table(skin);
@@ -86,7 +88,7 @@ public class LeaderboardScreen implements Screen {
         ScrollPane scroll = new ScrollPane(list, skin);
         scroll.setFadeScrollBars(false);
 
-        TextButton back = new TextButton("Back", skin);
+        TextButton back = UiTheme.styled(skin, "Back", "slate");
         back.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {

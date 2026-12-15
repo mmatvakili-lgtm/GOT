@@ -247,7 +247,7 @@ public class GameJoinScreen implements Screen, GameMessageListener {
 
                 Table row = new Table();
                 row.add(new Label(name + " (" + playersCount + "/7)", skin)).expandX().left();
-                TextButton joinButton = new TextButton("Join", skin);
+                TextButton joinButton = UiTheme.styled(skin, "Join", "primary");
                 row.add(joinButton).right();
 
                 joinButton.addListener(new ChangeListener() {

@@ -48,12 +48,12 @@ public class GameLoadingScreen implements Screen {
         float verticalSpacing = 12; // فاصله عمودی بین دکمه‌ها
 
         // --- ایجاد دکمه‌ها ---
-        TextButton createGameButton = new TextButton("Create a new game", skin);
-        TextButton joinGameButton = new TextButton("Join to existing games", skin);
-        TextButton historyButton = new TextButton("Game History", skin); // <<<< دکمه جدید
-        TextButton leaderboardButton = new TextButton("Leaderboard", skin);
-        TextButton settingsButton = new TextButton("Settings", skin);
-        TextButton logoutButton = new TextButton("Logout", skin);
+        TextButton createGameButton = UiTheme.styled(skin, "Create a new game", "primary");
+        TextButton joinGameButton = UiTheme.styled(skin, "Join to existing games", "gold");
+        TextButton historyButton = UiTheme.styled(skin, "Game History", "slate"); // <<<< دکمه جدید
+        TextButton leaderboardButton = UiTheme.styled(skin, "Leaderboard", "slate");
+        TextButton settingsButton = UiTheme.styled(skin, "Settings", "slate");
+        TextButton logoutButton = UiTheme.styled(skin, "Logout", "danger");
 
         // --- تعیین اندازه دکمه‌ها ---
         createGameButton.setSize(buttonWidth, buttonHeight);
