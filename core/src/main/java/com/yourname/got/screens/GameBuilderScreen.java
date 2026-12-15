@@ -66,6 +66,18 @@ public class GameBuilderScreen implements Screen {
         passField.setWidth(300);
         passField.setPosition(MARGIN_LEFT, currentY);
         stage.addActor(passField);
+        final TextButton showPass = UiTheme.styled(skin, "Show", "slate");
+        showPass.setSize(70, passField.getHeight());
+        showPass.setPosition(MARGIN_LEFT + 306, currentY);
+        showPass.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                boolean hidden = passField.isPasswordMode();
+                passField.setPasswordMode(!hidden);
+                showPass.setText(hidden ? "Hide" : "Show");
+            }
+        });
+        stage.addActor(showPass);
         currentY -= 60;
 
         TextButton createBtn = new TextButton("Game creation", skin);

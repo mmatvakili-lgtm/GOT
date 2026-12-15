@@ -3,6 +3,7 @@ package com.yourname.got.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener.ChangeEvent;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
@@ -66,6 +67,42 @@ public final class UiTheme {
         return skin;
     }
 
+    /** A button in one of the themed styles (primary, danger, gold, slate); without the theme it is the plain skin button with readable dark text. */
+    public static TextButton styled(Skin skin, String text, String style) {
+        if (skin.has(style, TextButton.TextButtonStyle.class)) return new TextButton(text, skin, style);
+        TextButton b = new TextButton(text, skin);
+        b.getLabel().setColor(Color.BLACK);
+        return b;
+    }
+
+    /** A dark rounded card for a form in the middle of a screen. Labels in it are white; without the theme it is a plain table. */
+    public static com.badlogic.gdx.scenes.scene2d.ui.Table card(Skin skin) {
+        com.badlogic.gdx.scenes.scene2d.ui.Table t = new com.badlogic.gdx.scenes.scene2d.ui.Table(skin);
+        try {
+            if (skin.has("round-white", Drawable.class)) {
+                t.setBackground(skin.newDrawable("round-white", new Color(0.09f, 0.10f, 0.14f, 0.90f)));
+            }
+        } catch (RuntimeException ignored) { /* plain table */ }
+        t.pad(28f, 34f, 28f, 34f);
+        return t;
+    }
+
+    /** A password field with a small Show/Hide button beside it, so a typed password can be checked. */
+    public static com.badlogic.gdx.scenes.scene2d.ui.Table passwordRow(Skin skin, final com.badlogic.gdx.scenes.scene2d.ui.TextField field, float fieldWidth) {
+        final TextButton toggle = styled(skin, "Show", "slate");
+        toggle.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
+            @Override public void changed(ChangeEvent event, Actor actor) {
+                boolean hidden = field.isPasswordMode();
+                field.setPasswordMode(!hidden);
+                toggle.setText(hidden ? "Hide" : "Show");
+            }
+        });
+        com.badlogic.gdx.scenes.scene2d.ui.Table row = new com.badlogic.gdx.scenes.scene2d.ui.Table();
+        row.add(field).width(fieldWidth);
+        row.add(toggle).width(70f).height(Math.max(34f, field.getPrefHeight())).padLeft(6f);
+        return row;
+    }
+
     private static void decorate(Skin skin) {
         if (!skin.has("round-white", Drawable.class)) return;
         TextButton.TextButtonStyle base = skin.get("default", TextButton.TextButtonStyle.class);
@@ -75,6 +112,9 @@ public final class UiTheme {
             new Color(0.45f, 0.10f, 0.10f, 1f), Color.WHITE), TextButton.TextButtonStyle.class);
         skin.add("gold", button(skin, base, new Color(0.75f, 0.58f, 0.16f, 1f), new Color(0.92f, 0.74f, 0.27f, 1f),
             new Color(0.55f, 0.42f, 0.10f, 1f), new Color(0.10f, 0.08f, 0.02f, 1f)), TextButton.TextButtonStyle.class);
+
+        skin.add("slate", button(skin, base, new Color(0.24f, 0.27f, 0.35f, 1f), new Color(0.33f, 0.37f, 0.48f, 1f),
+            new Color(0.16f, 0.18f, 0.25f, 1f), Color.WHITE), TextButton.TextButtonStyle.class);
 
         Label.LabelStyle label = skin.get("default", Label.LabelStyle.class);
         addLabel(skin, label, "good", GOOD);

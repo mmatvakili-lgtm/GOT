@@ -547,15 +547,15 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         confirmNewPasswordField.setPasswordCharacter('*');
 
         content.add(new Label("Current Password:", skin)).right();
-        content.add(currentPasswordField).width(250).row();
+        content.add(UiTheme.passwordRow(skin, currentPasswordField, 190f)).row();
         content.setBackground(skin.newDrawable("white", new Color(0.6f, 0.6f, 0.6f, 1f)));
 
 
         content.add(new Label("New Password:", skin)).right();
-        content.add(newPasswordField).width(250).row();
+        content.add(UiTheme.passwordRow(skin, newPasswordField, 190f)).row();
 
         content.add(new Label("Confirm New Password:", skin)).right();
-        content.add(confirmNewPasswordField).width(250).row();
+        content.add(UiTheme.passwordRow(skin, confirmNewPasswordField, 190f)).row();
 
         TextButton confirmButton = new TextButton("Confirm Change", skin);
         confirmButton.addListener(new ChangeListener() {

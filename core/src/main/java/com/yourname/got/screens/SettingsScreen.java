@@ -39,11 +39,13 @@ public class SettingsScreen implements Screen {
     }
 
     private void createUI() {
-        Table root = new Table();
-        root.setFillParent(true);
-        stage.addActor(root);
+        Table outer = new Table();
+        outer.setFillParent(true);
+        stage.addActor(outer);
+        Table root = UiTheme.card(skin);
+        outer.add(root);
 
-        Label title = new Label("Settings", skin, "title");
+        Label title = new Label("Settings", skin, skin.has("heading", com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle.class) ? "heading" : "title");
         title.setFontScale(1.5f);
 
         final Slider music = new Slider(0f, 1f, 0.05f, false, skin);
@@ -65,7 +67,7 @@ public class SettingsScreen implements Screen {
             }
         });
 
-        final TextButton effects = new TextButton("Visual effects: " + (UserSettings.isEffectsEnabled() ? "On" : "Off"), skin);
+        final TextButton effects = UiTheme.styled(skin, "Visual effects: " + (UserSettings.isEffectsEnabled() ? "On" : "Off"), "slate");
         effects.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -74,7 +76,7 @@ public class SettingsScreen implements Screen {
             }
         });
 
-        TextButton back = new TextButton("Back", skin);
+        TextButton back = UiTheme.styled(skin, "Back", "slate");
         back.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
