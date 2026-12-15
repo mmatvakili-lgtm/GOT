@@ -24,7 +24,7 @@ public class GameUser  implements Serializable{
         isInGame=false;
         game=null;
         kingdom=null;
-        lastVisit=System.currentTimeMillis();
+        lastVisit=com.yourname.got.logic.util.GameClock.now();
         isLose=false;
         inFight=false;
 
@@ -38,7 +38,7 @@ public class GameUser  implements Serializable{
         return username;
     }
     public  void updateLastVisit(){
-        lastVisit=System.currentTimeMillis();
+        lastVisit=com.yourname.got.logic.util.GameClock.now();
     }
     public boolean isActive() {
 

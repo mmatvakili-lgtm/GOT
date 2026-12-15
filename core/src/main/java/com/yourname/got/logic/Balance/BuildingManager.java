@@ -306,10 +306,8 @@ public final class BuildingManager implements Serializable {
             int w = getUpgradeCost(resType, nextLevel, count, "WOOD", b);
             int s = getUpgradeCost(resType, nextLevel, count, "STONE", b);
             int c = getUpgradeCost(resType, nextLevel, count, "COIN", b);
-            int rawMinutes = (b instanceof Mine || b instanceof Storage)
-                ? GameBalance.getBuildTimeMinutes(resType, nextLevel)
-                : GameBalance.getMilitaryBuildTime(type, nextLevel);
-            int t = com.yourname.got.logic.Config.GameConfig.adjustTime(rawMinutes, user.getGame().getSpeed());            String cost = String.format("W : %d S : %d C : %d", w, s, c);
+                        int t = b.getAdjustedUpgradeTime(user.getGame().getSpeed()); // seconds, exactly what starting the upgrade will take
+            String cost = String.format("W : %d S : %d C : %d", w, s, c);
 
             String statusMessage;
             boolean isActionable;
@@ -369,7 +367,8 @@ public final class BuildingManager implements Serializable {
             int rawMinutes = (b instanceof Mine) ? GameBalance.getMineRepairTimeMinutes(resType, level)
                 : (b instanceof Storage) ? GameBalance.getStorageRepairTimeMinutes(resType, level)
                 : GameBalance.getMilitaryRepairTime(type, level);
-            int t = com.yourname.got.logic.Config.GameConfig.adjustTime(rawMinutes, user.getGame().getSpeed());            String cost = String.format("W: %d  S: %d  C: %d", w, s, c);
+            int t = b.getAdjustedRepairTime(user.getGame().getSpeed()); // seconds, exactly what the repair will take
+            String cost = String.format("W: %d  S: %d  C: %d", w, s, c);
 
             String statusMessage;
             boolean isActionable;

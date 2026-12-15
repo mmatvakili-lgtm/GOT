@@ -39,7 +39,7 @@ public abstract class Building implements Serializable {
         this.baseBuildTime = baseBuildTime;
         this.baseUpgradeTime = baseUpgradeTime;
         this.position = new Position();
-        constructionStartTime=System.currentTimeMillis();
+        constructionStartTime=com.yourname.got.logic.util.GameClock.now();
         status=Status.underConstruction;
     }
 
@@ -70,16 +70,16 @@ public abstract class Building implements Serializable {
 
         String buildStr = "-";
         if (constructionStartTime != -1 && !isBuilt()) {
-            long remaining = (getAdjustedBuildTime(gameSpeed) * 1000L) - (System.currentTimeMillis() - constructionStartTime);
+            long remaining = (getAdjustedBuildTime(gameSpeed) * 1000L) - (com.yourname.got.logic.util.GameClock.now() - constructionStartTime);
             buildStr = "Build: " + Math.max(remaining / 1000, 0) + "s";
         } else if (upgradeStartTime != -1) {
-            long remaining = (getAdjustedUpgradeTime(gameSpeed) * 1000L) - (System.currentTimeMillis() - upgradeStartTime);
+            long remaining = (getAdjustedUpgradeTime(gameSpeed) * 1000L) - (com.yourname.got.logic.util.GameClock.now() - upgradeStartTime);
             buildStr = "Upgrade: " + Math.max(remaining / 1000, 0) + "s";
         }
 
         String repairStr = "-";
         if (repairStartTime != -1) {
-            long remaining = (getAdjustedRepairTime(gameSpeed) * 1000L) - (System.currentTimeMillis() - repairStartTime);
+            long remaining = (getAdjustedRepairTime(gameSpeed) * 1000L) - (com.yourname.got.logic.util.GameClock.now() - repairStartTime);
             repairStr = Math.max(remaining / 1000, 0) + "s";
         }
 
@@ -104,7 +104,7 @@ public abstract class Building implements Serializable {
             return;
         }
 
-        this.repairStartTime = System.currentTimeMillis();
+        this.repairStartTime = com.yourname.got.logic.util.GameClock.now();
         this.status=Status.underRepair;
         SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 
@@ -120,7 +120,7 @@ public abstract class Building implements Serializable {
     public boolean isRepairComplete( int gameSpeed) {
         if (repairStartTime == -1)
             return false;
-        long elapsedTime = System.currentTimeMillis() - repairStartTime;
+        long elapsedTime = com.yourname.got.logic.util.GameClock.now() - repairStartTime;
         return elapsedTime >= getAdjustedRepairTime(gameSpeed) * 1000L;
     }
 
@@ -143,7 +143,7 @@ public abstract class Building implements Serializable {
      * Used by the map to draw a progress bar on the building.
      */
     public float getWorkProgress(int gameSpeed) {
-        long now = System.currentTimeMillis();
+        long now = com.yourname.got.logic.util.GameClock.now();
         if (repairStartTime != -1) {
             return fraction(now - repairStartTime, getAdjustedRepairTime(gameSpeed) * 1000L);
         }
@@ -158,7 +158,7 @@ public abstract class Building implements Serializable {
 
     /** Seconds left until the running construction, upgrade or repair is finished (0 when nothing is running). */
     public long getWorkRemainingSeconds(int gameSpeed) {
-        long now = System.currentTimeMillis();
+        long now = com.yourname.got.logic.util.GameClock.now();
         long remaining;
         if (repairStartTime != -1) {
             remaining = getAdjustedRepairTime(gameSpeed) * 1000L - (now - repairStartTime);
@@ -178,7 +178,7 @@ public abstract class Building implements Serializable {
     }
 
     public void startConstruction(int gameSpeed) {
-        this.constructionStartTime = System.currentTimeMillis();
+        this.constructionStartTime = com.yourname.got.logic.util.GameClock.now();
         SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 
         int adjustedSeconds = adjustTime(getRawBuildTime(), gameSpeed);
@@ -194,7 +194,7 @@ public abstract class Building implements Serializable {
 
     public boolean isConstructionComplete( int  gameSpeed) {
         if (constructionStartTime == -1) return false;
-        long elapsed = System.currentTimeMillis() - constructionStartTime;
+        long elapsed = com.yourname.got.logic.util.GameClock.now() - constructionStartTime;
         return elapsed >= getAdjustedBuildTime(gameSpeed) * 1000L;
     }
 
@@ -207,7 +207,7 @@ public abstract class Building implements Serializable {
 
 
     public void startUpgrade(int gameSpeed) {
-        this.upgradeStartTime = System.currentTimeMillis();
+        this.upgradeStartTime = com.yourname.got.logic.util.GameClock.now();
         this.status=Status.upgrading;
 
         SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
@@ -223,7 +223,7 @@ public abstract class Building implements Serializable {
 
     public boolean isUpgradeComplete(int  gameSpeed) {
         if (upgradeStartTime == -1) return false;
-        long elapsed = System.currentTimeMillis() - upgradeStartTime;
+        long elapsed = com.yourname.got.logic.util.GameClock.now() - upgradeStartTime;
         return elapsed >= getAdjustedUpgradeTime(gameSpeed) * 1000L;
     }
 

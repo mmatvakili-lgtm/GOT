@@ -57,7 +57,7 @@ public class Hero implements Serializable {
     }
 
     private void markDeath() {
-        if (diedAtMillis == 0) diedAtMillis = System.currentTimeMillis();
+        if (diedAtMillis == 0) diedAtMillis = com.yourname.got.logic.util.GameClock.now();
     }
 
     /**
@@ -67,10 +67,10 @@ public class Hero implements Serializable {
      */
     public boolean tryRevive(int gameSpeed) {
         if (currentHealth > 0 || !unlocked) return false;
-        if (diedAtMillis == 0) { diedAtMillis = System.currentTimeMillis(); return false; }
+        if (diedAtMillis == 0) { diedAtMillis = com.yourname.got.logic.util.GameClock.now(); return false; }
         int reviveMinutes = com.yourname.got.logic.Balance.BalanceConfig.integer("hero.revive.minutes", REVIVE_MINUTES, 0, 10_000);
         long needed = (long) (reviveMinutes * 60_000L / Math.max(1, gameSpeed));
-        if (System.currentTimeMillis() - diedAtMillis < needed) return false;
+        if (com.yourname.got.logic.util.GameClock.now() - diedAtMillis < needed) return false;
         restoreHealth();
         return true;
     }

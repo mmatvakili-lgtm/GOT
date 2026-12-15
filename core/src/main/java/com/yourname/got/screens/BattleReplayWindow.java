@@ -107,6 +107,7 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
 
     final Dialog panel = new Dialog("Battle Replay", skin, "default");
     panel.setModal(true);
+    UiTheme.darkBackground(skin, panel);
     // --- تغییر ۱: افزایش سایز کلی پنل ---
     float pw = Math.min(1280f, stage.getWidth() * 0.94f);
     float ph = Math.min(880f, stage.getHeight() * 0.92f);
@@ -137,23 +138,42 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
     defBarStyle.knobBefore = skin.newDrawable("white", new Color(0.22f, 0.72f, 0.95f, 1f));
     defBarStyle.knobBefore.setMinHeight(20f);
 
-    // --- رفع باگ: تنظیم پویا و دقیق ظرفیت نوار سلامتی بر اساس حجم واقعی ارتش ---
-    long maxAtkHp = 100; // حداقل جان
-    long maxDefHp = 100;
-
-    // جستجو در رویدادها برای پیدا کردن جان اولیه دو ارتش در لحظه شروع نبرد
+    // The bars show the real strength of both armies at every moment. When the replay carries army pictures
+    // (EventArmyState) they are the source; older replays fall back to the round updates. The full length of each bar
+    // is the largest value that side ever had, and the last picture of a battle empties the side that lost.
+    final boolean armyStatesPresent = hasArmyStates(events);
+    long maxAtkHp = 1, maxDefHp = 1;
     for (BattleEvent e : events) {
-        if (e instanceof EventRoundUpdate) {
-            maxAtkHp = Math.max(100, ((EventRoundUpdate)e).attackerTotalHealth);
-            maxDefHp = Math.max(100, ((EventRoundUpdate)e).defenderTotalHealth);
-            break; // فقط رکورد اول مد نظر است
-        }
+        long[] v = barValues(e, armyStatesPresent);
+        if (v != null) { maxAtkHp = Math.max(maxAtkHp, v[0]); maxDefHp = Math.max(maxDefHp, v[1]); }
     }
 
     final ProgressBar attackerHealthBar = new ProgressBar(0, maxAtkHp, 1, false, atkBarStyle);
     attackerHealthBar.setValue(maxAtkHp);
     final ProgressBar defenderHealthBar = new ProgressBar(0, maxDefHp, 1, false, defBarStyle);
     defenderHealthBar.setValue(maxDefHp);
+    final Label atkHpLabel = new Label("", skin);
+    final Label defHpLabel = new Label("", skin);
+    atkHpLabel.setFontScale(0.75f);
+    defHpLabel.setFontScale(0.75f);
+    atkHpLabel.setColor(Color.ORANGE);
+    defHpLabel.setColor(Color.CYAN);
+    final long[] barMax = {maxAtkHp, maxDefHp};
+    final long[] barNow = {maxAtkHp, maxDefHp};
+    final Runnable refreshBarLabels = () -> {
+        atkHpLabel.setText("HP " + barNow[0] + " / " + barMax[0]);
+        defHpLabel.setText("HP " + barNow[1] + " / " + barMax[1]);
+    };
+    refreshBarLabels.run();
+    final BarUpdater bars = (ev) -> {
+        long[] v = barValues(ev, armyStatesPresent);
+        if (v == null) return;
+        barNow[0] = Math.max(0, Math.min(barMax[0], v[0]));
+        barNow[1] = Math.max(0, Math.min(barMax[1], v[1]));
+        attackerHealthBar.setValue(barNow[0]);
+        defenderHealthBar.setValue(barNow[1]);
+        refreshBarLabels.run();
+    };
     // -------------------------------------------------------------------------
 
     // چیدمان ردیف اول (نام‌ها)
@@ -163,12 +183,18 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
 
     // چیدمان ردیف دوم (نوارها)
     // عرض نوارها را به 350 افزایش دادیم
-    topTable.add(attackerHealthBar).width(350).left();
+    Table atkBox = new Table();
+    atkBox.add(attackerHealthBar).width(350).row();
+    atkBox.add(atkHpLabel).left();
+    Table defBox = new Table();
+    defBox.add(defenderHealthBar).width(350).row();
+    defBox.add(defHpLabel).right();
+    topTable.add(atkBox).left();
     Label vsLabel = new Label(" VS ", skin);
     vsLabel.setFontScale(1.5f);
     vsLabel.setColor(Color.LIGHT_GRAY);
     topTable.add(vsLabel).pad(10);
-    topTable.add(defenderHealthBar).width(350).right();
+    topTable.add(defBox).right();
 
     // --- بخش ۲: ناحیه لاگ (Log Area) ---
     final Table logTable = new Table();
@@ -176,6 +202,7 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
 
     final ScrollPane logScroll = new ScrollPane(logTable, skin);
     logScroll.setFadeScrollBars(false);
+    logScroll.setScrollingDisabled(true, false); // the log is as wide as its box and its lines wrap: nothing is cut off
 
     panel.getContentTable().add(topTable).growX().padBottom(15).row();
 
@@ -225,7 +252,6 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
     final Slider timeline = new Slider(0, events.size(), 1, false, skin);
     final boolean[] programmatic = {false};
     final boolean[] ended = {false}; // the "END OF BATTLE" line was added (the driver stays alive so a seek can resume)
-    final long[] initialHealth = {maxAtkHp, maxDefHp};
 
     final ReplayCutInOverlay cutIn = new ReplayCutInOverlay(skin, stage);
     final boolean[] openingCutInShown = {false};
@@ -258,6 +284,11 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
 
                     stepPending[0] = false;
                     logTable.add(endRow).growX().padTop(20).row();
+                    try {
+                        logTable.add(buildSummary(events, attackerName, defenderName)).growX().padTop(10).row();
+                    } catch (RuntimeException ex) {
+                        GameLog.error("Replay summary skipped: " + ex);
+                    }
                     logScroll.layout();
                     logScroll.setScrollPercentY(1.0f);
                     return false;
@@ -272,6 +303,7 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
                 if (event instanceof com.yourname.got.logic.util.EventArmyState armyState) {
                     armyPanel.show(armyState);
                 }
+                bars.accept(event);
                 if (event instanceof com.yourname.got.logic.util.VisualEvent visual) {
                     // Pictures only (army state / walking / blows): they have no text line; some wait a moment.
                     timeToNextEvent[0] = visual.pauseSeconds();
@@ -286,6 +318,7 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
                     return false;
                 }
                 addEventToLogTable(logTable, event, skin, attackerHealthBar, defenderHealthBar);
+                bars.accept(event);
 
                 if (event instanceof EventHeroDuel duel && playSpeed[0] < 50f) {
                     cutIn.showHeroDuel(duel.attackerHero, duel.defenderHero, duel.attackerWon);
@@ -313,10 +346,12 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
     TextButton btnSpeed = new TextButton("Speed: 1x", skin);
     btnSpeed.addListener(new ChangeListener() {
         @Override public void changed(ChangeEvent e, Actor a) {
-            if(playSpeed[0] == 1f) { playSpeed[0]=2f; btnSpeed.setText("Speed: 2x"); }
+            if(playSpeed[0] == 0.5f) { playSpeed[0]=1f; btnSpeed.setText("Speed: 1x"); }
+            else if(playSpeed[0] == 1f) { playSpeed[0]=2f; btnSpeed.setText("Speed: 2x"); }
             else if(playSpeed[0] == 2f) { playSpeed[0]=4f; btnSpeed.setText("Speed: 4x"); }
             else if(playSpeed[0] == 4f) { playSpeed[0]=8f; btnSpeed.setText("Speed: 8x"); }
-            else { playSpeed[0]=1f; btnSpeed.setText("Speed: 1x"); }
+            else if(playSpeed[0] == 8f) { playSpeed[0]=16f; btnSpeed.setText("Speed: 16x"); }
+            else { playSpeed[0]=0.5f; btnSpeed.setText("Speed: 0.5x"); }
         }
     });
 
@@ -344,13 +379,17 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
         armyPanel.reset();
         armyPanel.add(new Label("...", skin)).left();
         logTable.clearChildren();
-        attackerHealthBar.setValue(initialHealth[0]);
-        defenderHealthBar.setValue(initialHealth[1]);
+        barNow[0] = barMax[0];
+        barNow[1] = barMax[1];
+        attackerHealthBar.setValue(barNow[0]);
+        defenderHealthBar.setValue(barNow[1]);
+        refreshBarLabels.run();
         battlefield.setPlaybackSpeed(1000f);
         int i = 0;
         for (BattleEvent ev : events) {
             if (i++ >= target) break;
             battlefield.handle(ev);
+            bars.accept(ev);
             if (ev instanceof com.yourname.got.logic.util.EventArmyState st) armyPanel.show(st);
             if (!(ev instanceof com.yourname.got.logic.util.VisualEvent)
                     && !(ev instanceof com.yourname.got.logic.util.EventBattleSetup)
@@ -373,12 +412,28 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
     controls.add(btnSpeed).minWidth(165).height(44).pad(6);
     controls.add(btnSkip).minWidth(175).height(44).pad(6);
 
+    // Keyboard: Space = pause / resume, Right arrow = one step, Home = back to the start, End = skip to the end.
+    final InputListener keys = new InputListener() {
+        @Override public boolean keyDown(InputEvent event, int keycode) {
+            if (keycode == Input.Keys.SPACE) { btnPause.fire(new ChangeListener.ChangeEvent()); return true; }
+            if (keycode == Input.Keys.RIGHT) { btnStep.fire(new ChangeListener.ChangeEvent()); return true; }
+            if (keycode == Input.Keys.END) { btnSkip.fire(new ChangeListener.ChangeEvent()); return true; }
+            if (keycode == Input.Keys.HOME) { timeline.setValue(0); return true; }
+            return false;
+        }
+    };
+    stage.addListener(keys);
+    Label hint = new Label("Space: pause   Right: step   Home: restart   End: skip", skin);
+    hint.setFontScale(0.65f);
+    hint.setColor(Color.LIGHT_GRAY);
+    panel.getButtonTable().add(hint).padBottom(4f).row();
     panel.getButtonTable().add(controls).row();
     TextButton closeBtn = new TextButton("Close", skin);
     closeBtn.addListener(new ChangeListener() {
         @Override
         public void changed(ChangeEvent event, Actor actor) {
             stage.getRoot().removeAction(replayDriver);
+            stage.removeListener(keys);
             panel.remove();
             cutIn.dismiss();
         }
@@ -387,6 +442,88 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
 
     panel.show(stage);
 }
+
+    /** The end-of-battle card: who won, what each side lost, what fell and what was looted. Built only from the replay events. */
+    private Table buildSummary(MyLinkedList<BattleEvent> events, String atkName, String defName) {
+        com.yourname.got.logic.util.EventArmyState first = null, last = null;
+        int destroyed = 0;
+        java.util.Map<String, Integer> loot = new java.util.LinkedHashMap<>();
+        for (BattleEvent e : events) {
+            if (e instanceof com.yourname.got.logic.util.EventArmyState st) { if (first == null) first = st; last = st; }
+            if (e instanceof com.yourname.got.logic.util.EventBuildingDestroyed d) {
+                destroyed++;
+                if (d.lootType != null && d.lootAmount > 0) loot.merge(d.lootType, d.lootAmount, Integer::sum);
+            }
+        }
+        Table t = new Table(skin);
+        t.setBackground(skin.newDrawable("white", new Color(0.16f, 0.18f, 0.24f, 0.95f)));
+        t.pad(12f);
+        int outcome = last != null ? last.outcome : 0;
+        String result = outcome == 1 ? "VICTORY - " + atkName + " broke the defence"
+            : outcome == 2 ? "DEFEAT - " + defName + " held the line" : "Battle over";
+        Label head = new Label(result, skin);
+        head.setFontScale(1.1f);
+        head.setColor(outcome == 1 ? Color.GOLD : outcome == 2 ? Color.CYAN : Color.LIGHT_GRAY);
+        t.add(head).colspan(2).left().padBottom(8f).row();
+        if (first != null && last != null) {
+            t.add(sideLosses("Attackers (" + atkName + ")", Color.ORANGE, first.attackers, last.attackers)).top().left().padRight(30f);
+            t.add(sideLosses("Defenders (" + defName + ")", Color.CYAN, first.defenders, last.defenders)).top().left().row();
+        }
+        Label extra = new Label("Buildings destroyed: " + destroyed
+            + (loot.isEmpty() ? "" : "     Loot: " + loot.toString().replaceAll("[{}]", "").replace("=", " ")), skin);
+        extra.setFontScale(0.85f);
+        extra.setColor(Color.LIGHT_GRAY);
+        extra.setWrap(true);
+        t.add(extra).colspan(2).growX().padTop(8f).row();
+        return t;
+    }
+
+    private Table sideLosses(String title, Color color, java.util.List<com.yourname.got.logic.util.EventArmyState.Unit> start,
+                             java.util.List<com.yourname.got.logic.util.EventArmyState.Unit> end) {
+        Table t = new Table(skin);
+        Label h = new Label(title, skin);
+        h.setFontScale(0.85f);
+        h.setColor(color);
+        t.add(h).left().padBottom(3f).row();
+        java.util.Map<String, Integer> before = new java.util.LinkedHashMap<>(), after = new java.util.HashMap<>();
+        for (var u : start) before.merge(u.type, u.count, Integer::sum);
+        for (var u : end) after.merge(u.type, u.count, Integer::sum);
+        if (before.isEmpty()) {
+            Label none = new Label("No soldiers", skin);
+            none.setFontScale(0.8f);
+            t.add(none).left().row();
+        }
+        for (var en : before.entrySet()) {
+            int left = after.getOrDefault(en.getKey(), 0);
+            Label l = new Label(en.getKey() + ": " + en.getValue() + " -> " + left + "  (lost " + (en.getValue() - left) + ")", skin);
+            l.setFontScale(0.8f);
+            l.setColor(ArmyStatusPanel.colorOf(en.getKey()));
+            t.add(l).left().row();
+        }
+        return t;
+    }
+
+    private interface BarUpdater { void accept(BattleEvent ev); }
+
+    private static boolean hasArmyStates(MyLinkedList<BattleEvent> events) {
+        for (BattleEvent e : events) if (e instanceof com.yourname.got.logic.util.EventArmyState) return true;
+        return false;
+    }
+
+    /** {attackers' strength, defenders' strength} after this event, or null if it says nothing about the armies. */
+    private static long[] barValues(BattleEvent e, boolean fromArmyStates) {
+        if (fromArmyStates) {
+            if (!(e instanceof com.yourname.got.logic.util.EventArmyState st)) return null;
+            long a = 0, d = 0;
+            for (var u : st.attackers) a += Math.max(0, u.health);
+            for (var u : st.defenders) d += Math.max(0, u.health);
+            if (st.outcome == 1) d = 0; // the defenders lost
+            else if (st.outcome == 2) a = 0; // the attackers lost
+            return new long[]{a, d};
+        }
+        if (e instanceof EventRoundUpdate r) return new long[]{Math.max(0, r.attackerTotalHealth), Math.max(0, r.defenderTotalHealth)};
+        return null;
+    }
 
     private void addEventToLogTable(Table logTable, BattleEvent event, Skin skin, ProgressBar atkBar, ProgressBar defBar) {
         Table row = new Table(skin);
@@ -433,9 +570,7 @@ public void open(final GameMediator.BattleHistoryInfo historyInfo) {
             logTable.add(row).growX().padBottom(2).row();
 
         } else if (event instanceof EventRoundUpdate) {
-            EventRoundUpdate update = (EventRoundUpdate) event;
-            atkBar.setValue(update.attackerTotalHealth);
-            defBar.setValue(update.defenderTotalHealth);
+            // the health bars are driven by BarUpdater (real army strength), not here
 
         } else if (event instanceof EventHeroDuel) {
             EventHeroDuel duel = (EventHeroDuel) event;
