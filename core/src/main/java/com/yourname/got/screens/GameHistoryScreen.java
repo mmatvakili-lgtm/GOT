@@ -43,11 +43,13 @@ public class GameHistoryScreen implements Screen {
     }
 
     private void createUI() {
-        Table rootTable = new Table();
-        rootTable.setFillParent(true);
-        stage.addActor(rootTable);
+        Table outer = new Table();
+        outer.setFillParent(true);
+        stage.addActor(outer);
+        Table rootTable = UiTheme.card(skin);
+        outer.add(rootTable);
 
-        Label titleLabel = new Label("Game History", skin, "title");
+        Label titleLabel = new Label("Game History", skin, skin.has("heading", Label.LabelStyle.class) ? "heading" : "title");
         titleLabel.setFontScale(1.5f);
 
         // *** START OF CORRECTION ***
@@ -70,7 +72,7 @@ public class GameHistoryScreen implements Screen {
 
                 String resultText = record.getFinalGameResult().toString().replace("_", " ");
                 Label gameNameLabel = new Label(record.getGameName() + " (" + resultText + ")", skin);
-                TextButton detailsButton = new TextButton("View Details", skin);
+                TextButton detailsButton = UiTheme.styled(skin, "View Details", "gold");
 
                 detailsButton.addListener(new ChangeListener() {
                     @Override
@@ -88,7 +90,7 @@ public class GameHistoryScreen implements Screen {
         ScrollPane scrollPane = new ScrollPane(listTable, skin);
         scrollPane.setFadeScrollBars(false);
 
-        TextButton backButton = new TextButton("Back", skin);
+        TextButton backButton = UiTheme.styled(skin, "Back", "slate");
         backButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
