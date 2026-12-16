@@ -33,7 +33,7 @@ public class TutorialPanel extends Table {
         ProgressBar bar = new ProgressBar(0, Math.max(1, steps.size()), 1, false, skin);
         bar.setValue(done);
         bar.setAnimateDuration(0f);
-        add(bar).width(640f).padBottom(10f).row();
+        add(bar).width(680f).padBottom(10f).row();
 
         Table list = new Table();
         list.top().left();
@@ -42,11 +42,13 @@ public class TutorialPanel extends Table {
             boolean isDone = s.isDone(kingdom);
             boolean isNext = s == next;
             Table card = new Table();
-            card.setBackground(skin.newDrawable("white", isNext ? new Color(0.28f, 0.24f, 0.10f, 1f) : new Color(0.15f, 0.17f, 0.22f, 1f)));
+            card.setBackground(skin.newDrawable("white", isDone ? new Color(0.10f, 0.25f, 0.15f, 1f)
+                : isNext ? new Color(0.28f, 0.24f, 0.10f, 1f) : new Color(0.15f, 0.17f, 0.22f, 1f)));
             card.pad(10f);
-            Label mark = new Label(isDone ? "[x]" : String.valueOf(number), skin);
+            Label mark = new Label(isDone ? "DONE" : String.valueOf(number), skin);
+            mark.setFontScale(isDone ? 0.7f : 1f);
             mark.setColor(isDone ? DONE : isNext ? NEXT : Color.GRAY);
-            card.add(mark).top().width(40f);
+            card.add(mark).top().width(62f);
             Table text = new Table();
             Label title = new Label(s.title + (isNext ? "   <- next" : ""), skin);
             title.setFontScale(0.85f);
@@ -55,10 +57,10 @@ public class TutorialPanel extends Table {
             if (!isDone) {
                 Label why = new Label(s.why, skin);
                 why.setWrap(true); why.setFontScale(0.65f); why.setColor(Color.LIGHT_GRAY);
-                text.add(why).width(540f).left().row();
+                text.add(why).width(430f).left().row();
                 Label how = new Label("How: " + s.how, skin);
                 how.setWrap(true); how.setFontScale(0.65f); how.setColor(isNext ? NEXT : Color.GRAY);
-                text.add(how).width(540f).left().padTop(2f).row();
+                text.add(how).width(430f).left().padTop(2f).row();
             }
             card.add(text).left().expandX();
             if (onShow != null && !isDone && !s.action.isEmpty()) {
@@ -67,7 +69,7 @@ public class TutorialPanel extends Table {
                 show.addListener(new ClickListener() {
                     @Override public void clicked(InputEvent event, float x, float y) { onShow.accept(step); }
                 });
-                card.add(show).width(120f).height(40f).top().padLeft(8f);
+                card.add(show).width(104f).height(40f).top().padLeft(8f);
             }
             list.add(card).growX().padBottom(6f).row();
             number++;
@@ -75,6 +77,6 @@ public class TutorialPanel extends Table {
         ScrollPane scroll = new ScrollPane(list, skin);
         scroll.setFadeScrollBars(false);
         scroll.setScrollingDisabled(true, false);
-        add(scroll).width(640f).height(360f).row();
+        add(scroll).width(680f).height(360f).row();
     }
 }

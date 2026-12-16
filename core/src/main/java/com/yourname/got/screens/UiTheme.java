@@ -80,7 +80,7 @@ public final class UiTheme {
         com.badlogic.gdx.scenes.scene2d.ui.Table t = new com.badlogic.gdx.scenes.scene2d.ui.Table(skin);
         try {
             if (skin.has("round-white", Drawable.class)) {
-                t.setBackground(skin.newDrawable("round-white", new Color(0.09f, 0.10f, 0.14f, 0.90f)));
+                t.setBackground(skin.newDrawable("round-white", new Color(0.13f, 0.08f, 0.05f, 0.78f))); // warm and see-through: matches the fire of the artwork, does not hide it
             }
         } catch (RuntimeException ignored) { /* plain table */ }
         t.pad(28f, 34f, 28f, 34f);

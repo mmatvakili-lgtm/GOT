@@ -802,6 +802,14 @@ public class GamePlayScreen implements Screen, GameMessageListener , GameMediato
         content.add(scrollPane).width(800).height(600);
 
         openWindow("Construct New Building", content);
+        try { // the guide's building may be far down the list: bring it into view
+            Actor target = listTable.findActor("guideTarget");
+            if (target != null) {
+                scrollPane.layout();
+                listTable.layout();
+                scrollPane.scrollTo(target.getX(), target.getY(), target.getWidth(), target.getHeight(), false, true);
+            }
+        } catch (RuntimeException ignored) { }
     }
 
     private void openWindow(String title, Actor content) {
@@ -2334,6 +2342,7 @@ private Table buildMapView(Tile[][] mapGrid, boolean isBlurry) {
             Table itemCard = new Table(skin);
             itemCard.defaults().pad(7);
             itemCard.setBackground(skin.newDrawable("white", new Color(0.4f, 0.4f, 0.4f, 1f)));
+            if (isGuideTarget(String.valueOf(unit.type), unit.displayName) && listTable.findActor("guideTarget") == null) pulseCard(itemCard, new Color(0.4f, 0.4f, 0.4f, 1f));
 
             String displayName = unit.displayName;
             itemCard.add(createPlaceholder(String.valueOf(unit.type), 1)).size(80).padRight(10);
@@ -3645,6 +3654,29 @@ private void addPortIconsToStage() {
 
     private Label frozenBanner;
 
+    // What the beginner's guide pointed at ("Defensive Tower", "Infantry" ...): that card pulses in the list it opens.
+    private String guideTarget = "";
+    private java.util.Set<String> guideDoneTitles;
+    private long guideFlashUntil;
+    private String guideFlashText = "";
+
+    private boolean isGuideTarget(String... names) {
+        if (guideTarget.isEmpty()) return false;
+        String t = guideTarget.replace(" ", "").toLowerCase();
+        for (String n : names) if (n != null && n.replace(" ", "").toLowerCase().contains(t)) return true;
+        return false;
+    }
+
+    /** Makes a list card flash between its own colour and gold, so the player sees which one the guide means. */
+    private void pulseCard(final Table card, final Color normal) {
+        final com.badlogic.gdx.scenes.scene2d.utils.Drawable a = skin.newDrawable("white", normal);
+        final com.badlogic.gdx.scenes.scene2d.utils.Drawable b = skin.newDrawable("white", new Color(0.62f, 0.48f, 0.08f, 1f));
+        card.setName("guideTarget");
+        card.addAction(Actions.forever(Actions.sequence(
+            Actions.run(() -> card.setBackground(b)), Actions.delay(0.45f),
+            Actions.run(() -> card.setBackground(a)), Actions.delay(0.45f))));
+    }
+
     // "Next step" reminder of the beginner's guide on the HUD: the next open step, a Show me button and a close button.
     private Table guideChip;
     private Label guideChipLabel;
@@ -3690,8 +3722,38 @@ private void addPortIconsToStage() {
 
     private void updateGuideChip() {
         if (guideChip == null) return;
+        com.yourname.got.logic.model.Kingdom kingdom = mediator.getCurrentKingdomForGuide();
+        // A step that has just been completed: say so (log line + green chip) so the player knows it worked.
+        if (kingdom != null) {
+            java.util.Set<String> now = new java.util.HashSet<>();
+            java.util.List<com.yourname.got.logic.system.Tutorial.Step> all = com.yourname.got.logic.system.Tutorial.steps();
+            for (com.yourname.got.logic.system.Tutorial.Step st : all) if (st.isDone(kingdom)) now.add(st.title);
+            if (guideDoneTitles != null) {
+                for (String t : now) {
+                    if (!guideDoneTitles.contains(t)) {
+                        addNotif("GUIDE: Well done! \"" + t + "\" is complete (" + now.size() + " of " + all.size() + ").");
+                        guideFlashText = "Done: " + t;
+                        guideFlashUntil = System.currentTimeMillis() + 5000L;
+                        guideChipShownFor = "";
+                    }
+                }
+            }
+            guideDoneTitles = now;
+        }
+        boolean flashing = System.currentTimeMillis() < guideFlashUntil;
+        if (flashing) {
+            guideChipLabel.setText(guideFlashText);
+            guideChipLabel.setColor(UiTheme.GOOD);
+            guideChipShow.setVisible(false);
+            guideChip.pack();
+            guideChip.setPosition(stage.getWidth() / 2f - guideChip.getWidth() / 2f, stage.getHeight() - 52f - guideChip.getHeight());
+            guideChip.setVisible(true);
+            guideChipShownFor = "";
+            return;
+        }
+        guideChipLabel.setColor(new Color(0.95f, 0.78f, 0.30f, 1f));
         com.yourname.got.logic.system.Tutorial.Step n = guideChipDismissed ? null
-            : com.yourname.got.logic.system.Tutorial.next(mediator.getCurrentKingdomForGuide());
+            : com.yourname.got.logic.system.Tutorial.next(kingdom);
         if (n == null) { guideChip.setVisible(false); return; }
         String text = "Next: " + n.title;
         if (!text.equals(guideChipShownFor)) {
@@ -3882,6 +3944,7 @@ private void addPortIconsToStage() {
     /** The beginner's guide "Show me" button: opens the right window or points at the right button, and says what to do. */
     private void showTutorialStep(com.yourname.got.logic.system.Tutorial.Step step) {
         if (activeDialog != null && activeDialog.getStage() != null) { activeDialog.remove(); activeDialog = null; }
+        guideTarget = step.target == null ? "" : step.target;
         switch (step.action) {
             case "newBuilding" -> {
                 addNotif("GUIDE: " + step.title + ". Find \"" + step.target + "\" in this list and press Build.");
@@ -4458,8 +4521,9 @@ private void renderTilesAndUpdate() {
         for (BuildingManager.ConstructionOption option : options) {
             Table itemTable = new Table();
             // a dark card so the text is readable on the grey list, and the state is visible at a glance
-            itemTable.setBackground(skin.newDrawable("white", option.isActionable
-                ? new Color(0.13f, 0.19f, 0.15f, 1f) : new Color(0.17f, 0.15f, 0.15f, 1f)));
+            final Color cardColor = option.isActionable ? new Color(0.13f, 0.19f, 0.15f, 1f) : new Color(0.17f, 0.15f, 0.15f, 1f);
+            itemTable.setBackground(skin.newDrawable("white", cardColor));
+            if (listTable.findActor("guideTarget") == null && isGuideTarget(option.displayName, option.buildingType)) pulseCard(itemTable, cardColor);
             itemTable.add(createPlaceholder(option.displayName, 1)).width(80).height(80).pad(5);
 
             Table infoTable = new Table();
