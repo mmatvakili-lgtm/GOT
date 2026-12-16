@@ -47,9 +47,9 @@ public class KingdomReportPanel extends Table {
             int have = kingdom.getTotalResources(r), cap = kingdom.getTotalCapacity(r);
             int pct = cap > 0 ? Math.min(100, (int) Math.round(100.0 * have / cap)) : 0;
             Color c = cap > 0 && pct >= 95 ? UiTheme.WARN : Color.WHITE;
-            add(line(r.equals("COIN") ? "Coin" : r, Color.WHITE)).left().width(90);
-            add(line(have + " / " + cap, c)).left().width(170);
-            add(line(pct + "%" + (cap > 0 && pct >= 95 ? "  FULL" : ""), c)).left().width(100).row();
+            add(line(r.equals("COIN") ? "Coin" : r, Color.WHITE)).left().minWidth(90);
+            add(line(have + " / " + cap, c)).left().minWidth(170);
+            add(line(pct + "%" + (cap > 0 && pct >= 95 ? "  FULL" : ""), c)).left().minWidth(100).row();
         }
 
         add(line("Army", UiTheme.GOLD)).left().colspan(3).padTop(14).padBottom(4).row();
@@ -62,9 +62,9 @@ public class KingdomReportPanel extends Table {
             upkeep += (long) n * t.foodPerHour;
             power += (double) n * t.power * SoldierLevels.multiplier(kingdom, t);
             int lvl = SoldierLevels.level(kingdom, t);
-            add(line(t.name(), Color.WHITE)).left().width(90);
-            add(line(n + " soldiers", Color.WHITE)).left().width(170);
-            add(line("Lv " + lvl + (lvl > 1 ? " (+" + SoldierLevels.bonusPercentFor(lvl) + "%)" : ""), Color.WHITE)).left().width(100).row();
+            add(line(t.name(), Color.WHITE)).left().minWidth(90);
+            add(line(n + " soldiers", Color.WHITE)).left().minWidth(170);
+            add(line("Lv " + lvl + (lvl > 1 ? " (+" + SoldierLevels.bonusPercentFor(lvl) + "%)" : ""), Color.WHITE)).left().minWidth(100).row();
         }
         add(line("Total: " + total + "    Attack power: " + Math.round(power), UiTheme.GOLD)).left().colspan(3).padTop(4).row();
 

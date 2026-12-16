@@ -67,7 +67,7 @@ public class SoldierLevelsPanel extends Table {
             r.add(new Image(GameFileUtility.getBuildingTexture(t.name(), 0))).size(48).padRight(10);
             Label name = new Label(t.name() + "  Lv " + lvl + (lvl >= SoldierLevels.MAX_LEVEL ? " (max)" : "")
                 + "\n+" + SoldierLevels.bonusPercentFor(lvl) + "% attack and toughness", skin);
-            r.add(name).width(250).left().padRight(10);
+            r.add(name).minWidth(250).left().padRight(10);
 
             TextButton btn;
             Label info;
@@ -98,7 +98,7 @@ public class SoldierLevelsPanel extends Table {
                     }
                 });
             }
-            r.add(btn).width(150).height(44).padRight(10);
+            r.add(btn).minWidth(150).height(44).padRight(10);
             r.add(info).width(250).left();
             rows.add(r).left().padBottom(8).row();
         }

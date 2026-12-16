@@ -3712,7 +3712,7 @@ private void addPortIconsToStage() {
             @Override public void changed(ChangeEvent event, Actor actor) { guideChipDismissed = true; updateGuideChip(); }
         });
         guideChip.add(guideChipLabel).padRight(10f);
-        guideChip.add(guideChipShow).width(90f).height(30f).padRight(6f);
+        guideChip.add(guideChipShow).minWidth(90f).height(30f).padRight(6f);
         guideChip.add(close).width(30f).height(30f);
         guideChip.pack();
         guideChip.setTouchable(Touchable.childrenOnly);
