@@ -115,7 +115,7 @@ public class LoginScreen extends ScreenAdapter implements GameMessageListener {
             }
         });
 
-        Label heading = new Label("Game of Thrones", skin, skin.has("heading", Label.LabelStyle.class) ? "heading" : "default");
+        Label heading = new Label("Sign In", skin, skin.has("heading", Label.LabelStyle.class) ? "heading" : "default");
         heading.setFontScale(1.4f);
         table.add(heading).padBottom(20).row();
 

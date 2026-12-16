@@ -53,7 +53,7 @@ public class DiplomacyPanel extends Table {
             + Diplomacy.PROPOSAL_DAYS + " game days.", skin);
         intro.setWrap(true);
         intro.setFontScale(0.7f);
-        add(intro).width(640f).left().padBottom(10f).row();
+        add(intro).width(680f).left().padBottom(10f).row();
 
         Table list = new Table();
         list.top().left();
@@ -63,13 +63,16 @@ public class DiplomacyPanel extends Table {
             line.pad(8f);
             Label name = new Label(row.other.getUsername() + "  (" + row.other.getKingdom().getType().name() + ")", skin);
             name.setFontScale(0.85f);
+            name.setEllipsis(true);
             Label status = new Label(row.status, skin);
             status.setFontScale(0.7f);
+            status.setEllipsis(true);
             status.setColor(row.hasPact ? new Color(0.4f, 0.85f, 0.55f, 1f) : Color.LIGHT_GRAY);
             Table info = new Table();
-            info.add(name).left().row();
-            info.add(status).left();
-            line.add(info).left().expandX();
+            info.add(name).left().width(330f).row();
+            info.add(status).left().width(330f);
+            line.add(info).left().width(330f).padRight(8f);
+            line.add().expandX();
             if (row.hasPact) {
                 line.add(button("Cancel", () -> done(mediator.diplomacyCancel(row.other)))).minWidth(110f).height(34f);
             } else if (row.incoming) {
@@ -90,12 +93,12 @@ public class DiplomacyPanel extends Table {
         ScrollPane scroll = new ScrollPane(list, skin);
         scroll.setFadeScrollBars(false);
         scroll.setScrollingDisabled(true, false);
-        add(scroll).width(640f).height(340f).row();
+        add(scroll).width(680f).height(340f).row();
 
         Label msg = new Label(message, skin);
         msg.setWrap(true);
         msg.setFontScale(0.75f);
         msg.setColor(messageColor);
-        add(msg).width(640f).left().padTop(8f);
+        add(msg).width(680f).left().padTop(8f);
     }
 }
