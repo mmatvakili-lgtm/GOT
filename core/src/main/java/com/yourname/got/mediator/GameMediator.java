@@ -1723,6 +1723,24 @@ public void initiateGameSession(GameOfThrones game) {
         return r;
     }
 
+    /** For the final standings: per player name {attacks launched, attacks that earned a star, times attacked}. Never throws; empty if unknown. */
+    public java.util.Map<String, int[]> battleStatsByPlayer() {
+        java.util.Map<String, int[]> stats = new java.util.HashMap<>();
+        try {
+            if (currentGame == null || currentGame.getMissions() == null) return stats;
+            for (com.yourname.got.logic.model.Mission m : currentGame.getMissions()) {
+                if (m == null || m.getAttacker() == null) continue;
+                int[] a = stats.computeIfAbsent(m.getAttacker().getUsername(), k -> new int[3]);
+                a[0]++;
+                if (m.calculateStars() > 0) a[1]++;
+                if (m.getDefender() != null) stats.computeIfAbsent(m.getDefender().getUsername(), k -> new int[3])[2]++;
+            }
+        } catch (RuntimeException e) {
+            com.yourname.got.logic.util.GameLog.error("Battle statistics unavailable: " + e);
+        }
+        return stats;
+    }
+
     public int getCurrentGameSpeed() {
         return currentGame == null ? 1 : currentGame.getSpeed();
     }
