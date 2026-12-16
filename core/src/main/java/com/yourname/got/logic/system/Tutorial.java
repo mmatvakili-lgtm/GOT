@@ -29,16 +29,25 @@ public final class Tutorial {
         public boolean isDone(Kingdom k) { return k != null && done.test(k); }
     }
 
+    /** A building of this class that is really finished (one that is only being built does not count). */
+    static boolean hasBuilt(Kingdom k, String simpleName) {
+        if (k == null || k.getBuildings() == null) return false;
+        for (com.yourname.got.logic.model.Building.Building b : k.getBuildings()) {
+            if (b != null && b.getClass().getSimpleName().equalsIgnoreCase(simpleName) && b.isBuilt()) return true;
+        }
+        return false;
+    }
+
     private static List<Step> all() {
         List<Step> s = new ArrayList<>();
         s.add(new Step("Build your first mine",
             "Mines produce wood, stone, coin and food. Everything you build or train costs these resources.",
             "Right menu > New Building > Mine. The first mine of each kind is free.",
-            k -> k.getMines().getSize() > 0, false).go("newBuilding", "Mine"));
+            k -> hasBuilt(k, "Mine"), false).go("newBuilding", "Mine"));
         s.add(new Step("Build a storage",
             "Without a storage the resources you produce have nowhere to be kept. It also sets how much you can hold.",
             "Right menu > New Building > Storage. The first storage of each kind is free.",
-            k -> k.getStorages().getSize() > 0, false).go("newBuilding", "Storage"));
+            k -> hasBuilt(k, "Storage"), false).go("newBuilding", "Storage"));
         s.add(new Step("Upgrade the castle to level 3",
             "Barracks and Camps need castle level 3. A higher castle also unlocks stronger buildings.",
             "Right menu > Overhaul > Castle. Upgrading takes time and resources.",
@@ -46,11 +55,11 @@ public final class Tutorial {
         s.add(new Step("Build a Camp",
             "A Camp is where soldiers live. Your army size is limited by your Camp capacity.",
             "Right menu > New Building > Camp (needs castle level 3).",
-            k -> k.countBuildingsOfType("Camp") > 0, false).go("newBuilding", "Camp"));
+            k -> hasBuilt(k, "Camp"), false).go("newBuilding", "Camp"));
         s.add(new Step("Build a Barrack",
             "The Barrack trains soldiers. Without it you cannot grow an army.",
             "Right menu > New Building > Barrack (needs castle level 3).",
-            k -> k.countBuildingsOfType("Barrack") > 0, false).go("newBuilding", "Barrack"));
+            k -> hasBuilt(k, "Barrack"), false).go("newBuilding", "Barrack"));
         s.add(new Step("Train your first soldiers",
             "Soldiers defend you and fight in attacks. Training takes time and costs resources.",
             "Right menu > Train Soldiers, choose a type and how many.",
@@ -58,7 +67,7 @@ public final class Tutorial {
         s.add(new Step("Build a defensive tower",
             "Towers shoot at attackers and make your kingdom much harder to beat.",
             "Right menu > New Building > Defensive Tower.",
-            k -> k.countBuildingsOfType("DefensiveTower") > 0, false).go("newBuilding", "Defensive Tower"));
+            k -> hasBuilt(k, "DefensiveTower"), false).go("newBuilding", "Defensive Tower"));
         s.add(new Step("Learn a technology",
             "Research gives permanent bonuses such as more production, stronger soldiers or bigger storage.",
             "Right menu > Extra > Research Tree. Pick one and press Start.",

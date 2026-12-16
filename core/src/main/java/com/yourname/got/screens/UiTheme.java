@@ -67,6 +67,20 @@ public final class UiTheme {
         return skin;
     }
 
+    /** A progress bar with a dark track and a coloured fill (the skin's own bar is plain white). */
+    public static com.badlogic.gdx.scenes.scene2d.ui.ProgressBar.ProgressBarStyle progressStyle(Skin skin, Color fill, float height) {
+        com.badlogic.gdx.scenes.scene2d.ui.ProgressBar.ProgressBarStyle st = new com.badlogic.gdx.scenes.scene2d.ui.ProgressBar.ProgressBarStyle();
+        Drawable track = skin.newDrawable("white", new Color(0.10f, 0.11f, 0.16f, 1f));
+        track.setMinHeight(height);
+        track.setMinWidth(0f);
+        Drawable bar = skin.newDrawable("white", fill);
+        bar.setMinHeight(height);
+        bar.setMinWidth(0f);
+        st.background = track;
+        st.knobBefore = bar;
+        return st;
+    }
+
     /** A button in one of the themed styles (primary, danger, gold, slate); without the theme it is the plain skin button with readable dark text. */
     public static TextButton styled(Skin skin, String text, String style) {
         if (skin.has(style, TextButton.TextButtonStyle.class)) return new TextButton(text, skin, style);

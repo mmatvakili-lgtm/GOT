@@ -30,7 +30,8 @@ public class TutorialPanel extends Table {
         Label head = new Label(next == null ? "Guide complete - you know the basics!" : done + " of " + steps.size() + " steps done", skin);
         head.setColor(next == null ? DONE : Color.WHITE);
         add(head).left().padBottom(4f).row();
-        ProgressBar bar = new ProgressBar(0, Math.max(1, steps.size()), 1, false, skin);
+        ProgressBar bar = new ProgressBar(0, Math.max(1, steps.size()), 1, false,
+            UiTheme.progressStyle(skin, next == null ? DONE : NEXT, 18f));
         bar.setValue(done);
         bar.setAnimateDuration(0f);
         add(bar).width(680f).padBottom(10f).row();
@@ -48,7 +49,7 @@ public class TutorialPanel extends Table {
             Label mark = new Label(isDone ? "DONE" : String.valueOf(number), skin);
             mark.setFontScale(isDone ? 0.7f : 1f);
             mark.setColor(isDone ? DONE : isNext ? NEXT : Color.GRAY);
-            card.add(mark).top().width(62f);
+            card.add(mark).top().minWidth(62f);
             Table text = new Table();
             Label title = new Label(s.title + (isNext ? "   <- next" : ""), skin);
             title.setFontScale(0.85f);
@@ -69,7 +70,7 @@ public class TutorialPanel extends Table {
                 show.addListener(new ClickListener() {
                     @Override public void clicked(InputEvent event, float x, float y) { onShow.accept(step); }
                 });
-                card.add(show).width(104f).height(40f).top().padLeft(8f);
+                card.add(show).minWidth(104f).height(40f).top().padLeft(8f);
             }
             list.add(card).growX().padBottom(6f).row();
             number++;
